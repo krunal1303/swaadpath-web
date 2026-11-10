@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+/*
+ * SwaadPath design tokens.
+ * Colours, type and elevation live here so every screen draws from one source.
+ * Use the semantic names (bg-canvas, text-ink, text-muted, border-line…) rather than raw hex values.
+ */
+@theme {
+  --color-primary: #c96b42;
+  --color-primary-dark: #a94f2d;
+  --color-primary-soft: #f7e9e1;
+  --color-primary-tint: #fbf3ee;
+
+  --color-canvas: #faf8f4;
+  --color-surface: #ffffff;
+  --color-sand: #f3efe8;
+  --color-ink: #252525;
+  --color-ink-soft: #3c3a37;
+  --color-muted: #77736d;
+  --color-subtle: #a19c94;
+  --color-line: #eae5dc;
+  --color-line-strong: #ddd6ca;
+
+  --color-success: #3d8965;
+  --color-success-soft: #e5f1ea;
+  --color-warning: #b7791f;
+  --color-warning-soft: #fbf0dc;
+  --color-danger: #b4443a;
+  --color-danger-soft: #f8e6e3;
+  --color-info: #3b6ea5;
+  --color-info-soft: #e5edf6;
+
+  --color-veg: #2f8a4f;
+  --color-nonveg: #a8432f;
+
+  --font-sans: "Inter", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.03em;
+
+  --radius-card: 1.25rem;
+  --radius-tile: 1rem;
+
+  --shadow-card: 0 1px 2px rgb(37 37 37 / 0.04), 0 10px 30px -18px rgb(37 37 37 / 0.18);
+  --shadow-float: 0 2px 6px rgb(37 37 37 / 0.06), 0 22px 48px -20px rgb(37 37 37 / 0.28);
+  --shadow-ring: 0 0 0 4px rgb(201 107 66 / 0.16);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-fade-in: fade-in 0.35s var(--ease-out-soft) both;
+  --animate-rise: rise 0.45s var(--ease-out-soft) both;
+  --animate-sheet: sheet 0.35s var(--ease-out-soft) both;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes sheet {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* Hindi: Devanagari needs its own face and a little more line height to breathe. */
+:root[lang="hi"] {
+  --font-sans: "Noto Sans Devanagari", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans Devanagari", "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+:root[lang="hi"] body {
+  line-height: 1.65;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display text-ink;
+    letter-spacing: -0.02em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-primary-soft);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

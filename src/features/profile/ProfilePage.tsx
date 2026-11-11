@@ -55,9 +55,9 @@ export default function ProfilePage() {
 
           {(user.role === 'EDITOR' || user.role === 'ADMIN') && (
             <Card>
-              <h2 className="text-base font-bold">{t('contribute.reviewTitle')}</h2>
-              <p className="mt-1 mb-3 text-sm text-muted">{t('contribute.reviewBody')}</p>
-              <ButtonLink to="/review/contributions" variant="outline" size="sm" leadingIcon={<ClipboardCheck className="size-4" />}>
+              <h2 className="text-base font-bold">{t('contribute.adminTitle')}</h2>
+              <p className="mt-1 mb-3 text-sm text-muted">{t('contribute.adminBody')}</p>
+              <ButtonLink to="/admin" variant="outline" size="sm" leadingIcon={<ClipboardCheck className="size-4" />}>
                 {t('contribute.profileLink')}
               </ButtonLink>
             </Card>

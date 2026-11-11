@@ -1,5 +1,18 @@
 /** Backend implementations: one call per endpoint of `/api/v1` (docs/API.md in swaadpath.api). */
 import type {
+  AdminCategory,
+  AdminIngredient,
+  AdminKitchenTest,
+  AdminRecipeDetail,
+  AdminRecipeRow,
+  AdminUserDetail,
+  AdminUserRow,
+  AdminVersionDetail,
+  AdminVersionRow,
+  AuditEntry,
+  CatalogueTranslationRow,
+  DashboardStats,
+  RecipeTranslationRow,
   Category,
   ContributionDetail,
   ContributionSummary,
@@ -69,6 +82,47 @@ export const httpServices: Services = {
     requestChanges: (id, notes) => http<ReviewDetail>(`/admin/contributions/${slug(id)}/request-changes`, { method: 'POST', body: { notes } }),
     accept: (id, input) => http<{ recipeId: string; contribution: ReviewDetail }>(`/admin/contributions/${slug(id)}/accept`, { method: 'POST', body: input }),
     reject: (id, notes) => http<ReviewDetail>(`/admin/contributions/${slug(id)}/reject`, { method: 'POST', body: { notes } }),
+  },
+
+  admin: {
+    dashboard: () => http<DashboardStats>('/admin/dashboard/stats'),
+
+    listRecipes: (query) => paginated<AdminRecipeRow>('/admin/recipes', query),
+    getRecipe: (id) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}`),
+    createRecipe: (content) => http<AdminRecipeDetail>('/admin/recipes', { method: 'POST', body: { content } }),
+    saveRecipe: (id, input) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}`, { method: 'PATCH', body: input }),
+    submitRecipe: (id, revision) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}/submit`, { method: 'POST', body: { revision } }),
+    discardDraft: (id) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}/discard-draft`, { method: 'POST', body: {} }),
+    verifyRecipe: (id, input) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}/verify`, { method: 'POST', body: input }),
+    rejectRecipe: (id, input) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}/reject`, { method: 'POST', body: input }),
+    publishRecipe: (id) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}/publish`, { method: 'POST', body: {} }),
+    archiveRecipe: (id) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}/archive`, { method: 'POST', body: {} }),
+    unarchiveRecipe: (id) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}/unarchive`, { method: 'POST', body: {} }),
+    setFeatured: (id, isFeatured) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}/featured`, { method: 'PATCH', body: { isFeatured } }),
+    deleteRecipe: (id) => http<void>(`/admin/recipes/${slug(id)}`, { method: 'DELETE' }),
+    listVersions: (id) => http<AdminVersionRow[]>(`/admin/recipes/${slug(id)}/versions`),
+    getVersion: (id, version) => http<AdminVersionDetail>(`/admin/recipes/${slug(id)}/versions/${version}`),
+    listKitchenTests: (id) => http<AdminKitchenTest[]>(`/admin/recipes/${slug(id)}/kitchen-tests`),
+    recordKitchenTest: (id, input) => http<{ tests: AdminKitchenTest[]; recipe: AdminRecipeDetail }>(`/admin/recipes/${slug(id)}/kitchen-tests`, { method: 'POST', body: input }),
+
+    listCategories: () => http<AdminCategory[]>('/admin/categories'),
+    createCategory: (input) => http<AdminCategory>('/admin/categories', { method: 'POST', body: input }),
+    updateCategory: (id, patch) => http<AdminCategory>(`/admin/categories/${slug(id)}`, { method: 'PATCH', body: patch }),
+    deleteCategory: (id) => http<void>(`/admin/categories/${slug(id)}`, { method: 'DELETE' }),
+
+    listIngredients: ({ ids, ...rest }) => paginated<AdminIngredient>('/admin/ingredients', { ...rest, ...(ids === undefined ? {} : { ids: ids.join(',') }) }),
+    createIngredient: (input) => http<AdminIngredient>('/admin/ingredients', { method: 'POST', body: input }),
+    updateIngredient: (id, patch) => http<AdminIngredient>(`/admin/ingredients/${slug(id)}`, { method: 'PATCH', body: patch }),
+    deleteIngredient: (id) => http<void>(`/admin/ingredients/${slug(id)}`, { method: 'DELETE' }),
+
+    listTranslations: ((query: object) => paginated<RecipeTranslationRow | CatalogueTranslationRow>('/admin/translations', query)) as never,
+
+    listUsers: (query) => paginated<AdminUserRow>('/admin/users', query),
+    getUser: (id) => http<AdminUserDetail>(`/admin/users/${slug(id)}`),
+    setUserActive: (id, isActive) => http<AdminUserRow>(`/admin/users/${slug(id)}/status`, { method: 'PATCH', body: { isActive } }),
+    setUserRole: (id, role) => http<AdminUserRow>(`/admin/users/${slug(id)}/role`, { method: 'PATCH', body: { role } }),
+
+    listAudit: (query) => paginated<AuditEntry>('/admin/audit', query),
   },
 
   auth: {

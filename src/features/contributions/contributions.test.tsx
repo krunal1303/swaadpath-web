@@ -64,7 +64,7 @@ describe('while contributions are switched off', () => {
 
   it('keeps the editors’ queue available (it is empty, and role-protected on the server)', async () => {
     setup({ user: editorUser, enabled: false })
-    renderApp('/review/contributions')
+    renderApp('/admin/contributions')
     expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeInTheDocument()
   })
 })
@@ -75,7 +75,7 @@ describe('guests', () => {
     const intro = renderApp('/contribute')
     expect(await screen.findByRole('link', { name: 'Sign in to share a recipe' })).toBeInTheDocument()
     intro.unmount()
-    for (const path of ['/contribute/new', '/contribute/my', '/contribute/contribution-1', '/review/contributions', '/review/contributions/contribution-1']) {
+    for (const path of ['/contribute/new', '/contribute/my', '/contribute/contribution-1', '/admin/contributions', '/admin/contributions/contribution-1']) {
       const view = renderApp(path)
       await waitFor(() => expect(view.location()).toBe(`/login?next=${encodeURIComponent(path)}`))
       view.unmount()
@@ -364,7 +364,7 @@ describe('the editors’ review screens', () => {
 
   it('keeps ordinary users out, without asking the server for anything', async () => {
     const api = setup({ items: queue() })
-    for (const path of ['/review/contributions', '/review/contributions/c1']) {
+    for (const path of ['/admin/contributions', '/admin/contributions/c1']) {
       const view = renderApp(path)
       expect(await screen.findByRole('heading', { name: 'This page is for editors' })).toBeInTheDocument()
       view.unmount()
@@ -375,13 +375,13 @@ describe('the editors’ review screens', () => {
   it('shows the server’s refusal if the role is no longer allowed', async () => {
     const api = setup({ user: editorUser, items: queue() })
     api.failNext('/api/v1/admin/contributions', 403, 'FORBIDDEN')
-    renderApp('/review/contributions')
+    renderApp('/admin/contributions')
     expect(await screen.findByRole('heading', { name: 'This page is for editors' })).toBeInTheDocument()
   })
 
   it('lists what is waiting, never drafts, with the contributor’s name but no email', async () => {
     const api = setup({ user: editorUser, items: queue() })
-    renderApp('/review/contributions')
+    renderApp('/admin/contributions')
     expect(await screen.findByText('Grandma Dal')).toBeInTheDocument()
     expect(screen.getByText('Aloo Paratha')).toBeInTheDocument()
     expect(screen.queryByText('Private draft')).toBeNull()
@@ -396,13 +396,13 @@ describe('the editors’ review screens', () => {
 
   it('has an empty state', async () => {
     setup({ user: editorUser, items: [] })
-    renderApp('/review/contributions')
+    renderApp('/admin/contributions')
     expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeInTheDocument()
   })
 
   it('shows the whole contribution to review, with the terms that were accepted', async () => {
     setup({ user: editorUser, items: queue() })
-    renderApp('/review/contributions/c1')
+    renderApp('/admin/contributions/c1')
     expect(await screen.findByRole('heading', { name: 'Grandma Dal', level: 1 })).toBeInTheDocument()
     expect(screen.getByText('Asha Verma')).toBeInTheDocument()
     expect(screen.getByText('Grandma Sita')).toBeInTheDocument()
@@ -415,13 +415,13 @@ describe('the editors’ review screens', () => {
 
   it('does not open a draft', async () => {
     setup({ user: editorUser, items: queue() })
-    renderApp('/review/contributions/c3')
+    renderApp('/admin/contributions/c3')
     expect(await screen.findByRole('heading', { name: 'Contribution not found' })).toBeInTheDocument()
   })
 
   it('requests changes with a note the contributor will see', async () => {
     const api = setup({ user: editorUser, items: queue() })
-    renderApp('/review/contributions/c1')
+    renderApp('/admin/contributions/c1')
     await userEvent.click(await screen.findByRole('button', { name: 'Request changes' }))
     const dialog = await screen.findByRole('dialog', { name: 'Request changes' })
     const send = within(dialog).getByRole('button', { name: 'Send' })
@@ -437,7 +437,7 @@ describe('the editors’ review screens', () => {
 
   it('accepts only when every ingredient is matched, then creates a draft (not a published recipe)', async () => {
     const api = setup({ user: editorUser, items: queue() })
-    renderApp('/review/contributions/c1')
+    renderApp('/admin/contributions/c1')
     await userEvent.click(await screen.findByRole('button', { name: 'Accept' }))
     const dialog = await screen.findByRole('dialog', { name: 'Accept this contribution' })
     expect(within(dialog).getByText(/not published and not verified/)).toBeInTheDocument()
@@ -468,7 +468,7 @@ describe('the editors’ review screens', () => {
   it('asks for English text when the contribution is in Hindi', async () => {
     const hindi = submitted({ id: 'hi1', title: 'दादी की दाल', language: 'hi', content: { ...contribution().content, title: 'दादी की दाल', ingredients: [{ name: 'Toor dal', quantity: 1, unit: 'CUP' }], steps: [{ instruction: 'दाल उबालें।' }] } })
     const api = setup({ user: editorUser, items: [hindi] })
-    renderApp('/review/contributions/hi1')
+    renderApp('/admin/contributions/hi1')
     await userEvent.click(await screen.findByRole('button', { name: 'Accept' }))
     const dialog = await screen.findByRole('dialog', { name: 'Accept this contribution' })
     expect(within(dialog).getByRole('heading', { name: 'English version' })).toBeInTheDocument()
@@ -489,14 +489,14 @@ describe('the editors’ review screens', () => {
 
   it('offers “Reject” to administrators only, and requires a reason', async () => {
     const editorView = setup({ user: editorUser, items: queue() })
-    const first = renderApp('/review/contributions/c1')
+    const first = renderApp('/admin/contributions/c1')
     await screen.findByRole('button', { name: 'Accept' })
     expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull()
     first.unmount()
     expect(editorView.callsTo('POST', /reject$/)).toHaveLength(0)
 
     const api = setup({ user: adminUser, items: queue() })
-    renderApp('/review/contributions/c1')
+    renderApp('/admin/contributions/c1')
     await userEvent.click(await screen.findByRole('button', { name: 'Reject' }))
     const dialog = await screen.findByRole('dialog', { name: 'Reject this contribution' })
     expect(within(dialog).getByRole('button', { name: 'Reject' })).toBeDisabled()
@@ -510,7 +510,7 @@ describe('the editors’ review screens', () => {
 
   it('tells the editor when someone else already handled the contribution', async () => {
     const api = setup({ user: editorUser, items: queue() })
-    renderApp('/review/contributions/c1')
+    renderApp('/admin/contributions/c1')
     await userEvent.click(await screen.findByRole('button', { name: 'Request changes' }))
     const dialog = await screen.findByRole('dialog', { name: 'Request changes' })
     // Another editor accepted it a moment ago.

@@ -1,8 +1,9 @@
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequireRole } from '@/features/auth/RequireRole'
 import { ClientLayout } from '@/layouts/client/ClientLayout'
 import type { ClientRouteHandle } from '@/layouts/client/navItems'
+import { ReviewDetailRedirect } from './ReviewRedirect'
 import { RouteError } from './RouteError'
 
 /** Route-level code splitting: each page is its own chunk. */
@@ -21,18 +22,37 @@ const protectedPage = (load: () => Promise<PageModule>) => async () => {
   }
 }
 
-/** A page for editors and administrators. The role check here only chooses what to show; the API enforces it. */
-const staffPage = (load: () => Promise<PageModule>) => async () => {
+/** A page inside the admin area for administrators only (the area itself already needs an editor or administrator). The API enforces it. */
+const adminOnlyPage = (load: () => Promise<PageModule>) => async () => {
   const Page = (await load()).default
   return {
     Component: () => (
-      <RequireAuth>
-        <RequireRole roles={['EDITOR', 'ADMIN']}>
-          <Page />
-        </RequireRole>
-      </RequireAuth>
+      <RequireRole roles={['ADMIN']}>
+        <Page />
+      </RequireRole>
     ),
   }
+}
+
+const adminRoutes: RouteObject = {
+  path: '/admin',
+  errorElement: <RouteError />,
+  lazy: page(() => import('@/features/admin/AdminShell')),
+  children: [
+    { index: true, lazy: page(() => import('@/features/admin/pages/DashboardPage')) },
+    { path: 'recipes', lazy: page(() => import('@/features/admin/pages/RecipesPage')) },
+    { path: 'recipes/new', lazy: page(() => import('@/features/admin/pages/RecipePage')) },
+    { path: 'recipes/:id', lazy: page(() => import('@/features/admin/pages/RecipePage')) },
+    { path: 'categories', lazy: page(() => import('@/features/admin/pages/CategoriesPage')) },
+    { path: 'ingredients', lazy: page(() => import('@/features/admin/pages/IngredientsPage')) },
+    { path: 'translations', lazy: page(() => import('@/features/admin/pages/TranslationsPage')) },
+    { path: 'contributions', lazy: page(() => import('@/features/review/ReviewQueuePage')) },
+    { path: 'contributions/:id', lazy: page(() => import('@/features/review/ReviewDetailPage')) },
+    { path: 'users', lazy: adminOnlyPage(() => import('@/features/admin/pages/UsersPage')) },
+    { path: 'users/:id', lazy: adminOnlyPage(() => import('@/features/admin/pages/UserDetailPage')) },
+    { path: 'audit', lazy: page(() => import('@/features/admin/pages/AuditPage')) },
+    { path: '*', loader: () => { throw new Response('Not found', { status: 404 }) } },
+  ],
 }
 
 const devRoutes: RouteObject[] = import.meta.env.DEV ? [{ path: '/_design', lazy: page(() => import('./dev/DesignSystemPage')) }] : []
@@ -56,8 +76,8 @@ const clientRoutes: RouteObject = {
     { path: 'contribute/my', lazy: protectedPage(() => import('@/features/contributions/pages/MyContributionsPage')) },
     { path: 'contribute/new', handle: { hideTabBar: true } satisfies ClientRouteHandle, lazy: protectedPage(() => import('@/features/contributions/pages/ContributionFormPage')) },
     { path: 'contribute/:id', handle: { hideTabBar: true } satisfies ClientRouteHandle, lazy: protectedPage(() => import('@/features/contributions/pages/ContributionFormPage')) },
-    { path: 'review/contributions', lazy: staffPage(() => import('@/features/review/ReviewQueuePage')) },
-    { path: 'review/contributions/:id', lazy: staffPage(() => import('@/features/review/ReviewDetailPage')) },
+    { path: 'review/contributions', element: <Navigate to="/admin/contributions" replace /> },
+    { path: 'review/contributions/:id', element: <ReviewDetailRedirect /> },
     { path: '*', loader: () => { throw new Response('Not found', { status: 404 }) } },
   ],
 }
@@ -65,6 +85,7 @@ const clientRoutes: RouteObject = {
 export const appRoutes: RouteObject[] = [
   ...devRoutes,
   clientRoutes,
+  adminRoutes,
   { path: '/recipes/:slug/cook', errorElement: <RouteError />, lazy: protectedPage(() => import('@/features/cooking/CookPage')) },
   { path: '/login', lazy: page(() => import('@/features/auth/pages/LoginPage')) },
   { path: '/register', lazy: page(() => import('@/features/auth/pages/RegisterPage')) },

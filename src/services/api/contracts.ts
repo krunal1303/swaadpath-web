@@ -4,6 +4,30 @@
  */
 import type {
   AcceptInput,
+  AdminCategory,
+  AdminIngredient,
+  AdminKitchenTest,
+  AdminRecipeDetail,
+  AdminRecipeRow,
+  AdminRecipeState,
+  AdminUserDetail,
+  AdminUserRow,
+  AdminVersionDetail,
+  AdminVersionRow,
+  AuditEntry,
+  AuditQuery,
+  CatalogueTranslationRow,
+  CategoryInput,
+  CategoryPatch,
+  DashboardStats,
+  IngredientInput,
+  IngredientPatch,
+  KitchenTestInput,
+  RecipeDraftContent,
+  RecipeTranslationRow,
+  ReviewChecklist,
+  Role,
+  TranslationEntity,
   Category,
   ContributionDetail,
   ContributionDraftInput,
@@ -122,12 +146,72 @@ export interface ReviewApi {
   reject(id: string, notes: string): Promise<ReviewDetail>
 }
 
+/** Administration (M7). EDITOR and ADMIN only unless noted; the server enforces every role rule (401/403), whatever the UI shows. */
+export interface AdminApi {
+  dashboard(): Promise<DashboardStats>
+
+  listRecipes(query: { q?: string; state?: AdminRecipeState; category?: string; cuisine?: string; community?: boolean; sort?: 'updated' | 'title' | 'created'; page?: number; pageSize?: number }): Promise<Paginated<AdminRecipeRow>>
+  getRecipe(id: string): Promise<AdminRecipeDetail>
+  createRecipe(content: RecipeDraftContent): Promise<AdminRecipeDetail>
+  saveRecipe(id: string, input: { content: RecipeDraftContent; revision?: number; attributionChangeReason?: string }): Promise<AdminRecipeDetail>
+  submitRecipe(id: string, revision: number): Promise<AdminRecipeDetail>
+  discardDraft(id: string): Promise<AdminRecipeDetail>
+  /** ADMIN only. */
+  verifyRecipe(id: string, input: { revision: number; notes?: string; checklist?: ReviewChecklist }): Promise<AdminRecipeDetail>
+  /** ADMIN only. */
+  rejectRecipe(id: string, input: { revision: number; notes: string }): Promise<AdminRecipeDetail>
+  /** ADMIN only. */
+  publishRecipe(id: string): Promise<AdminRecipeDetail>
+  /** ADMIN only. */
+  archiveRecipe(id: string): Promise<AdminRecipeDetail>
+  /** ADMIN only. */
+  unarchiveRecipe(id: string): Promise<AdminRecipeDetail>
+  /** ADMIN only. */
+  setFeatured(id: string, isFeatured: boolean): Promise<AdminRecipeDetail>
+  /** ADMIN only; only recipes that were never published. */
+  deleteRecipe(id: string): Promise<void>
+  listVersions(id: string): Promise<AdminVersionRow[]>
+  getVersion(id: string, version: number): Promise<AdminVersionDetail>
+  listKitchenTests(id: string): Promise<AdminKitchenTest[]>
+  /** ADMIN only. */
+  recordKitchenTest(id: string, input: KitchenTestInput): Promise<{ tests: AdminKitchenTest[]; recipe: AdminRecipeDetail }>
+
+  listCategories(): Promise<AdminCategory[]>
+  createCategory(input: CategoryInput): Promise<AdminCategory>
+  updateCategory(id: string, patch: CategoryPatch): Promise<AdminCategory>
+  /** ADMIN only; refused while recipes or sub-categories use it. */
+  deleteCategory(id: string): Promise<void>
+
+  listIngredients(query: { q?: string; category?: string; active?: boolean; missing?: 'hi'; ids?: string[]; page?: number; pageSize?: number }): Promise<Paginated<AdminIngredient>>
+  createIngredient(input: IngredientInput): Promise<AdminIngredient>
+  updateIngredient(id: string, patch: IngredientPatch): Promise<AdminIngredient>
+  /** ADMIN only; refused while recipes or drafts use it (deactivate instead). */
+  deleteIngredient(id: string): Promise<void>
+
+  listTranslations(query: { entity: 'recipe'; missing?: 'hi'; q?: string; page?: number; pageSize?: number }): Promise<Paginated<RecipeTranslationRow>>
+  listTranslations(query: { entity: 'category' | 'ingredient'; missing?: 'hi'; q?: string; page?: number; pageSize?: number }): Promise<Paginated<CatalogueTranslationRow>>
+  listTranslations(query: { entity: TranslationEntity; missing?: 'hi'; q?: string; page?: number; pageSize?: number }): Promise<Paginated<RecipeTranslationRow | CatalogueTranslationRow>>
+
+  /** ADMIN only. */
+  listUsers(query: { q?: string; role?: Role; status?: 'active' | 'inactive'; page?: number; pageSize?: number }): Promise<Paginated<AdminUserRow>>
+  /** ADMIN only. */
+  getUser(id: string): Promise<AdminUserDetail>
+  /** ADMIN only. */
+  setUserActive(id: string, isActive: boolean): Promise<AdminUserRow>
+  /** ADMIN only: USER or EDITOR, never ADMIN. */
+  setUserRole(id: string, role: 'USER' | 'EDITOR'): Promise<AdminUserRow>
+
+  /** Read-only. */
+  listAudit(query: AuditQuery): Promise<Paginated<AuditEntry>>
+}
+
 export interface Services {
   recipes: RecipesApi
   library: LibraryApi
   auth: AuthApi
   contributions: ContributionsApi
   review: ReviewApi
+  admin: AdminApi
 }
 
 export type { CookingStatus, QualityStatus }

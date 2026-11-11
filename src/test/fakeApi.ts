@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import type { Category, ContributionContent, ContributionDetail, CookingSession, RecipeDetail, ReviewDetail, ReviewLookups, ReviewQueueItem, User } from '@/types/domain'
+import { adminRoute, emptyAdmin, type FakeAdmin } from './fakeAdmin'
 import { summaryOf } from './fixtures'
 
 /**
@@ -31,6 +32,7 @@ export interface FakeContribution extends ContributionDetail {
 }
 
 export interface FakeApi {
+  admin: FakeAdmin
   contributionsEnabled: boolean
   contributions: FakeContribution[]
   lookups: ReviewLookups
@@ -60,10 +62,13 @@ export function installFakeApi(
     sessions?: Record<string, Partial<SessionRow>>
     /** Contributions are off unless a test turns them on, like the real default. */
     contributions?: { enabled?: boolean; items?: FakeContribution[]; lookups?: ReviewLookups }
+    /** The admin side of the fake backend (recipes, categories, ingredients, users, audit…). */
+    admin?: Partial<FakeAdmin>
   } = {},
 ): FakeApi {
   const failures: { path: string; status: number; code: string }[] = []
   const state: FakeApi = {
+    admin: { ...emptyAdmin(), ...(initial.admin ?? {}) },
     contributionsEnabled: initial.contributions?.enabled ?? false,
     contributions: [...(initial.contributions?.items ?? [])],
     lookups: initial.contributions?.lookups ?? { categories: [], ingredients: [] },
@@ -204,6 +209,9 @@ export function installFakeApi(
       const found = state.recipes.find((r) => r.slug === m?.[1])
       return found ? envelope(found, { language: q.get('lang') ?? 'en' }) : failure(404, 'NOT_FOUND', 'Recipe not found')
     }
+
+    const adminResponse = adminRoute(state.admin, state.user, method, path, q, body, envelope, failure)
+    if (adminResponse) return adminResponse
 
     // ── contributions (M6): mirrors the backend's envelopes, statuses and rules ──
     if (method === 'GET' && path === '/contributions/terms') {

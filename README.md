@@ -43,7 +43,7 @@ npm run dev                    # http://localhost:5173, proxies /api to the API
 src/services/   api contracts, http client, endpoint calls (one implementation: the real backend)
 src/features/   auth, recipes (+ scaling.ts, the D19 serving calculation), explore, home, library (favorites and
                 My Cooking), cooking (step-by-step mode), profile,
-                contributions (share a recipe), review (editors' queue)
+                contributions (share a recipe), review (editors' queue), admin (the staff area)
 src/app/        router (protected routes use RequireAuth), providers, query client
 src/test/       fake API, fixtures and render helper used by the tests
 e2e/            Playwright specs
@@ -58,3 +58,14 @@ The screens for sharing a recipe (`/contribute`) and for editors to review them 
 `CONTRIBUTIONS_ENABLED` is `false`. While it is, the app shows "Recipe sharing isn't open yet", offers no form and sends no
 contribution requests. The terms shown in the submit dialog are a **draft that has not been legally reviewed**. Hiding buttons is not
 security: the API enforces the switch, the roles and ownership on every call.
+
+## Admin area (editors and administrators)
+
+`/admin` is a separate desktop-first layout for staff: **Dashboard** (real counts), **Recipes** (list, create, edit as drafts, review changes, versions, verify / return / publish / archive, kitchen tests), **Categories**, **Ingredients** (with a searchable picker in the recipe form), **Translations** (where Hindi is missing), **Contributions** (the M6 queue), **Users** (administrators only) and a read-only **Audit history**.
+
+- Editors prepare and submit recipes. Only administrators verify, publish, archive, record kitchen tests, delete or manage users (decision D11).
+- The navigation only shows what a role can use, but that is a convenience: `RequireRole` just chooses what to show, and the API checks the role on every call (a cook who opens an admin address, or forces a request, gets 401/403).
+- Saving always writes a **draft**; the live recipe is never overwritten. Drafts use the API's strict content rules, which the form checks first and shows beside each field.
+- The admin screens are English-only (a staff tool); the cook-facing app stays English and Hindi.
+- Old `/review/contributions` addresses redirect to `/admin/contributions`.
+- `e2e/admin.spec.ts` creates throw-away `e2e-m7-*` accounts and recipes in the **local** database only, and archives the recipe it publishes.

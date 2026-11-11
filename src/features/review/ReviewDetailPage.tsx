@@ -58,7 +58,7 @@ export default function ReviewDetailPage() {
     if (isApiError(detail.error) && detail.error.isNotFound) {
       return (
         <PageContainer className="py-16">
-          <EmptyState title={t('review.notFoundTitle')} description={t('review.notFoundBody')} action={<Link className="font-semibold text-primary" to="/review/contributions">{t('review.back')}</Link>} />
+          <EmptyState title={t('review.notFoundTitle')} description={t('review.notFoundBody')} action={<Link className="font-semibold text-primary" to="/admin/contributions">{t('review.back')}</Link>} />
         </PageContainer>
       )
     }
@@ -120,7 +120,7 @@ export default function ReviewDetailPage() {
 
   return (
     <PageContainer className="pb-12 md:pb-20">
-      <Link to="/review/contributions" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">
+      <Link to="/admin/contributions" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">
         <ArrowLeft className="size-4" />
         {t('review.back')}
       </Link>
@@ -145,7 +145,10 @@ export default function ReviewDetailPage() {
 
         {c.recipe && (
           <Card role="status" className="border-success/40 bg-success-soft/40 text-[0.9375rem]">
-            {acceptedNote ? t('review.accepted') : tr(`contribute.recipeState.${c.recipe.state}`)} {t('review.acceptedNote')}
+            {acceptedNote ? t('review.accepted') : tr(`contribute.recipeState.${c.recipe.state}`)} {t('review.acceptedNote')}{' '}
+            <Link className="font-semibold text-primary hover:text-primary-dark" to={`/admin/recipes/${c.recipe.id}`}>
+              {t('review.openRecipe')}
+            </Link>
           </Card>
         )}
 

@@ -24,7 +24,8 @@ async function signUp(page: Page, name: string, email: string) {
 
 test('guests can browse but are sent to sign in for private pages', async ({ page }) => {
   await page.goto('/explore')
-  await expect(page.getByText('17 recipes')).toBeVisible()
+  // The seeded catalogue has 17 recipes; the count is not pinned so that other tests' content cannot break this one.
+  await expect(page.getByText(/^\d+ recipes$/)).toBeVisible()
   await expect(page.getByRole('heading', { level: 3 }).first()).toBeVisible()
 
   await page.goto('/favorites')

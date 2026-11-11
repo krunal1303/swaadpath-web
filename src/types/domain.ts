@@ -255,3 +255,333 @@ export interface AcceptInput {
   ingredients: { ingredientId: string; scalingMode?: ScalingMode }[]
   english?: { name: string; description: string; tips?: string; steps: { title: string; instruction: string }[] }
 }
+
+// ───────────────────────── Admin and editorial management (M7) ─────────────────────────
+// Mirrors docs/API.md "Admin" in swaadpath.api. Every one of these calls is checked by role on the server.
+
+export type RecipeStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
+export type VerificationStatus = 'PENDING' | 'IN_REVIEW' | 'VERIFIED' | 'REJECTED'
+export type RecipeVersionState = 'DRAFT' | 'IN_REVIEW' | 'VERIFIED' | 'REJECTED' | 'PUBLISHED' | 'SUPERSEDED' | 'DISCARDED'
+export type HeatLevel = 'LOW' | 'MEDIUM' | 'HIGH'
+export type PieceSize = 'SMALL' | 'MEDIUM' | 'LARGE'
+
+export interface DraftTranslation {
+  name: string
+  description: string
+  tips?: string
+  equipment: string[]
+  scalingNotes?: string
+}
+
+export interface DraftStepText {
+  title: string
+  instruction: string
+  tips?: string
+}
+
+/** The strict recipe content the API stores in a version (RecipeContent). */
+export interface RecipeDraftContent {
+  schemaVersion: 1
+  slug: string
+  categoryId: string
+  cuisine: string
+  difficulty: Difficulty
+  dietaryType: DietaryType
+  preparationTime: number
+  cookingTime: number
+  servings: number
+  maxBatchServings?: number | null
+  caloriesPerServing?: number | null
+  translations: { en: DraftTranslation; hi?: DraftTranslation }
+  ingredients: {
+    ingredientId: string
+    quantity: number | null
+    quantityMax?: number | null
+    unit: Unit
+    pieceSize?: PieceSize | null
+    scalingMode: ScalingMode
+    preparationNote?: { en: string; hi?: string }
+    isOptional?: boolean
+  }[]
+  steps: {
+    stepNumber: number
+    durationSeconds?: number
+    temperatureC?: number
+    heatLevel?: HeatLevel
+    translations: { en: DraftStepText; hi?: DraftStepText }
+    imageMediaIds?: string[]
+  }[]
+  images: { mediaId: string; altText?: { en: string; hi?: string } }[]
+  source: {
+    type: SourceType
+    license: LicenseCode
+    name?: string
+    url?: string
+    originalAuthor?: string
+    licenseNotes?: string
+    attributionText?: string
+    importedAt?: string
+  }
+  aiAssisted: boolean
+}
+
+export interface ReviewChecklist {
+  sourceReviewed?: boolean
+  licenceAllowsReuse?: boolean
+  attributionComplete?: boolean
+  quantitiesChecked?: boolean
+  scalingModesChecked?: boolean
+  hindiReviewed?: boolean
+  cookingMeaningUnchanged?: boolean
+}
+
+export type AdminRecipeState = 'draft' | 'in_review' | 'verified' | 'rejected' | 'published' | 'archived' | 'never_published'
+
+export interface AdminRecipeRow {
+  id: string
+  slug: string
+  title: string
+  status: RecipeStatus
+  verificationStatus: VerificationStatus
+  qualityStatus: QualityStatus
+  isFeatured: boolean
+  isCommunity: boolean
+  aiAssisted: boolean
+  category: string
+  cuisine: string
+  publishedVersion: number | null
+  draft: { version: number; state: RecipeVersionState; revision: number; updatedAt: string } | null
+  updatedAt: string
+}
+
+export interface RecipeCapabilities {
+  edit: boolean
+  submit: boolean
+  discardDraft: boolean
+  verify: boolean
+  reject: boolean
+  publish: boolean
+  archive: boolean
+  unarchive: boolean
+  feature: boolean
+  delete: boolean
+  recordKitchenTest: boolean
+}
+
+export interface AdminRecipeDetail {
+  recipe: {
+    id: string
+    slug: string
+    status: RecipeStatus
+    verificationStatus: VerificationStatus
+    qualityStatus: QualityStatus
+    kitchenTestId: string | null
+    isFeatured: boolean
+    aiAssisted: boolean
+    category: { id: string; slug: string }
+    cuisine: string
+    publishedAt: string | null
+    createdAt: string
+    updatedAt: string
+    createdBy: string
+    verifiedBy: string | null
+    verifiedAt: string | null
+    contributor: { id: string; name: string } | null
+    contributionId: string | null
+    source: { type: SourceType | null; name: string | null; url: string | null; originalAuthor: string | null; license: LicenseCode | null; licenseNotes: string | null; attributionText: string | null; importedAt: string | null }
+    attributionLocked: boolean
+  }
+  published: { version: number; publishedAt: string | null; publishedBy: string | null; content: RecipeDraftContent } | null
+  draft: {
+    version: number
+    state: RecipeVersionState
+    revision: number
+    content: RecipeDraftContent
+    basedOnVersion: number | null
+    reviewNotes: string | null
+    reviewChecklist: ReviewChecklist | null
+    submittedBy: string | null
+    submittedAt: string | null
+    reviewedBy: string | null
+    reviewedAt: string | null
+    updatedBy: string | null
+    updatedAt: string
+  } | null
+  can: RecipeCapabilities
+}
+
+export interface AdminVersionRow {
+  version: number
+  state: RecipeVersionState
+  title: string
+  revision: number
+  isLive: boolean
+  isOpenDraft: boolean
+  createdBy: string
+  createdAt: string
+  reviewedBy: string | null
+  reviewedAt: string | null
+  reviewNotes: string | null
+  publishedBy: string | null
+  publishedAt: string | null
+}
+
+export interface AdminVersionDetail {
+  version: number
+  state: RecipeVersionState
+  title: string
+  revision: number
+  createdBy: string
+  createdAt: string
+  reviewNotes: string | null
+  reviewChecklist: ReviewChecklist | null
+  content: RecipeDraftContent
+}
+
+export interface AdminKitchenTest {
+  id: string
+  version: number
+  outcome: 'PASSED' | 'NEEDS_CHANGES'
+  testedOn: string
+  servingsTested: number
+  testerName: string
+  notes: string
+  recordedBy: string
+  createdAt: string
+  isCurrent: boolean
+  matchesLiveCooking: boolean
+}
+
+export interface KitchenTestInput {
+  outcome: 'PASSED' | 'NEEDS_CHANGES'
+  testedOn: string
+  servingsTested: number
+  testerName: string
+  notes: string
+}
+
+export interface DashboardStats {
+  recipes: { published: number; archived: number; neverPublished: number; featured: number; drafts: number; awaitingReview: number; awaitingPublication: number; rejected: number }
+  contributions: { awaitingReview: number; changesRequested: number }
+  /** Administrators only. */
+  users: { total: number; active: number; deactivated: number; editors: number; admins: number } | null
+  generatedAt: string
+}
+
+export interface AdminTranslationText {
+  name: string
+  description: string | null
+}
+
+export interface AdminCategory {
+  id: string
+  slug: string
+  parentId: string | null
+  isActive: boolean
+  sortOrder: number
+  translations: { en: AdminTranslationText | null; hi: AdminTranslationText | null }
+  recipeCount: number
+  childCount: number
+}
+
+export interface CategoryInput {
+  slug: string
+  parentId?: string | null
+  isActive?: boolean
+  sortOrder?: number
+  translations: { en: { name: string; description?: string }; hi?: { name: string; description?: string } }
+}
+
+export type CategoryPatch = Partial<Omit<CategoryInput, 'translations'>> & { translations?: { en?: { name: string; description?: string }; hi?: { name: string; description?: string } | null } }
+
+export type IngredientCategory = 'VEGETABLE' | 'FRUIT' | 'SPICE' | 'HERB' | 'DAIRY' | 'GRAIN' | 'PULSE' | 'PROTEIN' | 'OIL' | 'OTHER'
+export type Allergen = 'GLUTEN' | 'MILK' | 'EGGS' | 'FISH' | 'CRUSTACEANS' | 'PEANUTS' | 'TREE_NUTS' | 'SOY' | 'SESAME' | 'MUSTARD' | 'SULPHITES'
+
+export interface AdminIngredient {
+  id: string
+  slug: string
+  defaultUnit: Unit
+  defaultScalingMode: ScalingMode
+  category: IngredientCategory
+  allergens: Allergen[]
+  isActive: boolean
+  translations: { en: AdminTranslationText | null; hi: AdminTranslationText | null }
+  usedByRecipes: number
+}
+
+export interface IngredientInput {
+  slug: string
+  defaultUnit: Unit
+  defaultScalingMode?: ScalingMode
+  category: IngredientCategory
+  allergens?: Allergen[]
+  isActive?: boolean
+  translations: { en: { name: string; description?: string }; hi?: { name: string; description?: string } }
+}
+
+export type IngredientPatch = Partial<Omit<IngredientInput, 'translations'>> & { translations?: { en?: { name: string; description?: string }; hi?: { name: string; description?: string } | null } }
+
+export type TranslationEntity = 'recipe' | 'category' | 'ingredient'
+
+export interface RecipeTranslationRow {
+  id: string
+  slug: string
+  title: string
+  source: 'draft' | 'live'
+  status: string
+  steps: number
+  hindi: { name: boolean; description: boolean; stepsTranslated: number }
+  complete: boolean
+}
+
+export interface CatalogueTranslationRow {
+  id: string
+  slug: string
+  en: AdminTranslationText | null
+  hi: AdminTranslationText | null
+  complete: boolean
+}
+
+export interface AdminUserRow {
+  id: string
+  name: string
+  email: string
+  role: Role
+  isActive: boolean
+  createdAt: string
+  lastLoginAt: string | null
+}
+
+export interface AuditActor {
+  id: string
+  name: string
+  role: Role
+}
+
+export interface AdminUserDetail extends AdminUserRow {
+  preference: { language: 'EN' | 'HI'; skillLevel: string; dietaryType: string | null; timezone: string } | null
+  counts: { favorites: number; cookingSessions: number; activeSessions: number; contributions: Record<string, number> }
+  history: { id: string; at: string; action: string; actor: AuditActor | null; metadata: Record<string, string | number | boolean | null> }[]
+}
+
+export interface AuditEntry {
+  id: string
+  at: string
+  action: string
+  entityType: 'recipe' | 'contribution' | 'category' | 'ingredient' | 'user'
+  entityId: string
+  entityLabel: string | null
+  actor: AuditActor | null
+  metadata: Record<string, string | number | boolean | null>
+}
+
+export interface AuditQuery {
+  entityType?: AuditEntry['entityType']
+  action?: string
+  actorId?: string
+  entityId?: string
+  from?: string
+  to?: string
+  page?: number
+  pageSize?: number
+}

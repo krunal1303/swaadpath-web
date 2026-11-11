@@ -75,7 +75,7 @@ test.describe('contributions are switched off (the default)', () => {
 
     // The review endpoints are for staff only, whatever the switch says.
     expect((await page.request.get('/api/v1/admin/contributions')).status()).toBe(403)
-    await page.goto('/review/contributions')
+    await page.goto('/admin/contributions')
     await expect(page.getByRole('heading', { name: 'This page is for editors' })).toBeVisible()
   })
 })
@@ -146,7 +146,7 @@ test.describe('contribution workflow (API started with the switch on, local run 
     const editorContext = await browser.newContext()
     const editorPage = await editorContext.newPage()
     await signIn(editorPage, editor)
-    await editorPage.goto('/review/contributions')
+    await editorPage.goto('/admin/contributions')
     await editorPage.getByRole('link', { name: title }).click()
     await expect(editorPage.getByText('E2E Writer', { exact: true })).toBeVisible()
     await expect(editorPage.getByText(writer)).toHaveCount(0)
@@ -174,7 +174,7 @@ test.describe('contribution workflow (API started with the switch on, local run 
     await expect(page.getByRole('heading', { name: 'Thank you! Your recipe is with the editors' })).toBeVisible()
 
     // ── the editor accepts it into a normal draft ──
-    await editorPage.goto(`/review/contributions/${contributionId}`)
+    await editorPage.goto(`/admin/contributions/${contributionId}`)
     await expect(editorPage.getByText(/half a teaspoon of cumin/)).toBeVisible()
     await editorPage.getByRole('button', { name: 'Accept' }).click()
     const accept = editorPage.getByRole('dialog')
@@ -198,10 +198,36 @@ test.describe('contribution workflow (API started with the switch on, local run 
     await expect(page.getByRole('link', { name: 'View the published recipe' })).toHaveCount(0)
 
     // The contributor cannot use the review screens, and nothing private is kept in the browser.
-    await page.goto('/review/contributions')
+    await page.goto('/admin/contributions')
     await expect(page.getByRole('heading', { name: 'This page is for editors' })).toBeVisible()
     const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }))
     expect(storage).not.toMatch(/Grandma|cumin|token|e2e-m6/i)
+
+    // ── M7: the accepted recipe continues through the same pipeline, and only an administrator publishes it ──
+    await editorPage.goto(`/admin/contributions/${contributionId}`)
+    await editorPage.getByRole('link', { name: 'Open the recipe draft' }).click()
+    await expect(editorPage).toHaveURL(/\/admin\/recipes\/[0-9a-f-]{36}$/)
+    const recipeId = editorPage.url().split('/').pop() as string
+    await expect(editorPage.getByText('Community recipe').first()).toBeVisible()
+    await editorPage.getByRole('button', { name: 'Submit for review' }).click()
+    await expect(editorPage.locator('[data-draft-state="IN_REVIEW"]').first()).toBeVisible()
+    const staffApi = await signedInApi(browser, editor)
+    expect((await staffApi.post(`/api/v1/admin/recipes/${recipeId}/verify`, { data: { revision: 1 } })).status()).toBe(403)
+    expect((await staffApi.post(`/api/v1/admin/recipes/${recipeId}/publish`, { data: {} })).status()).toBe(403)
+    expect((await adminApi.post(`/api/v1/admin/recipes/${recipeId}/verify`, { data: { revision: 1, checklist: { sourceReviewed: true } } })).status()).toBe(200)
+    expect((await adminApi.post(`/api/v1/admin/recipes/${recipeId}/publish`, { data: {} })).status()).toBe(200)
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    const published = await request.get(`/api/v1/recipes/${slug}`)
+    expect(published.status()).toBe(200)
+    const body = JSON.stringify(await published.json())
+    expect(body).toContain('Grandma Sita')
+    expect(body).not.toContain('E2E Writer')
+    expect(body).not.toContain(writer)
+    expect(body).toContain('SOURCE_REVIEWED')
+    await page.goto('/contribute/my')
+    await expect(page.getByRole('link', { name: 'View the published recipe' })).toBeVisible()
+    // leave the shared local catalogue as it was: archive (hide) the test recipe
+    expect((await adminApi.post(`/api/v1/admin/recipes/${recipeId}/archive`, { data: {} })).status()).toBe(200)
 
     await editorContext.close()
   })

@@ -1,4 +1,5 @@
 import type { FakeContribution } from './fakeApi'
+import type { AdminCategory, AdminIngredient, AdminRecipeDetail, AdminUserRow, RecipeDraftContent } from '@/types/domain'
 import type { CookingSession, RecipeDetail, RecipeIngredient, RecipeStep, RecipeSummary, User } from '@/types/domain'
 
 export const user: User = {
@@ -129,3 +130,89 @@ export function contribution(overrides: Partial<FakeContribution> = {}): FakeCon
     ...overrides,
   }
 }
+
+export const category = (overrides: Partial<AdminCategory> = {}): AdminCategory => ({
+  id: 'cat-1',
+  slug: 'curries',
+  parentId: null,
+  isActive: true,
+  sortOrder: 0,
+  translations: { en: { name: 'Curries', description: null }, hi: null },
+  recipeCount: 0,
+  childCount: 0,
+  ...overrides,
+})
+
+export const adminIngredient = (overrides: Partial<AdminIngredient> = {}): AdminIngredient => ({
+  id: 'ing-dal',
+  slug: 'toor-dal',
+  defaultUnit: 'CUP',
+  defaultScalingMode: 'LINEAR',
+  category: 'PULSE',
+  allergens: [],
+  isActive: true,
+  translations: { en: { name: 'Toor dal', description: null }, hi: { name: 'तुअर दाल', description: null } },
+  usedByRecipes: 0,
+  ...overrides,
+})
+
+export function draftContent(overrides: Partial<RecipeDraftContent> = {}): RecipeDraftContent {
+  return {
+    schemaVersion: 1,
+    slug: 'dal-tadka',
+    categoryId: 'cat-1',
+    cuisine: 'north-indian',
+    difficulty: 'EASY',
+    dietaryType: 'VEGETARIAN',
+    preparationTime: 10,
+    cookingTime: 25,
+    servings: 4,
+    translations: { en: { name: 'Dal Tadka', description: 'A simple dal.', equipment: [] }, hi: { name: 'दाल तड़का', description: 'सादी दाल।', equipment: [] } },
+    ingredients: [{ ingredientId: 'ing-dal', quantity: 1, unit: 'CUP', scalingMode: 'LINEAR' }],
+    steps: [{ stepNumber: 1, translations: { en: { title: 'Boil', instruction: 'Boil the dal.' }, hi: { title: 'उबालें', instruction: 'दाल उबालें।' } } }],
+    images: [],
+    source: { type: 'ORIGINAL', license: 'OWN_WORK' },
+    aiAssisted: false,
+    ...overrides,
+  }
+}
+
+/** A recipe as the admin API returns it. `state` picks which of live / draft exist. */
+export function adminRecipe(options: { id?: string; slug?: string; name?: string; live?: boolean; draft?: 'DRAFT' | 'IN_REVIEW' | 'VERIFIED' | 'REJECTED' | null; status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'; contributor?: { id: string; name: string } | null; quality?: 'UNREVIEWED' | 'SOURCE_REVIEWED' | 'KITCHEN_TESTED'; draftName?: string } = {}): AdminRecipeDetail {
+  const slug = options.slug ?? 'dal-tadka'
+  const name = options.name ?? 'Dal Tadka'
+  const live = options.live ?? true
+  const draftState = options.draft === undefined ? null : options.draft
+  const contributor = options.contributor ?? null
+  const base = draftContent({ slug, translations: { en: { name, description: 'A simple dal.', equipment: [] }, hi: { name: 'दाल तड़का', description: 'सादी दाल।', equipment: [] } }, ...(contributor ? { source: { type: 'COMMUNITY' as const, license: 'CONTRIBUTOR_GRANT' as const, name: 'SwaadPath community', originalAuthor: 'Grandma Sita', licenseNotes: 'Contribution c1; terms v1' } } : {}) })
+  const draftContentValue = options.draftName ? { ...base, translations: { ...base.translations, en: { ...base.translations.en, name: options.draftName } } } : base
+  return {
+    recipe: {
+      id: options.id ?? 'recipe-1',
+      slug,
+      status: options.status ?? (live ? 'PUBLISHED' : 'DRAFT'),
+      verificationStatus: live ? 'VERIFIED' : 'PENDING',
+      qualityStatus: options.quality ?? 'UNREVIEWED',
+      kitchenTestId: null,
+      isFeatured: false,
+      aiAssisted: false,
+      category: { id: 'cat-1', slug: 'curries' },
+      cuisine: 'north-indian',
+      publishedAt: live ? '2026-11-10T10:00:00.000Z' : null,
+      createdAt: '2026-11-10T09:00:00.000Z',
+      updatedAt: '2026-11-11T09:00:00.000Z',
+      createdBy: 'Ravi Editor',
+      verifiedBy: live ? 'Meera Admin' : null,
+      verifiedAt: live ? '2026-11-10T09:30:00.000Z' : null,
+      contributor,
+      contributionId: contributor ? 'contribution-1' : null,
+      source: contributor ? { type: 'COMMUNITY', name: 'SwaadPath community', url: null, originalAuthor: 'Grandma Sita', license: 'CONTRIBUTOR_GRANT', licenseNotes: 'Contribution c1; terms v1', attributionText: null, importedAt: null } : { type: 'ORIGINAL', name: null, url: null, originalAuthor: null, license: 'OWN_WORK', licenseNotes: null, attributionText: null, importedAt: null },
+      attributionLocked: live || contributor !== null,
+    },
+    published: live ? { version: 1, publishedAt: '2026-11-10T10:00:00.000Z', publishedBy: 'Meera Admin', content: base } : null,
+    draft: draftState === null ? null : { version: live ? 2 : 1, state: draftState, revision: 1, content: draftContentValue, basedOnVersion: live ? 1 : null, reviewNotes: draftState === 'REJECTED' ? 'Please recheck the quantities.' : null, reviewChecklist: null, submittedBy: draftState === 'DRAFT' ? null : 'Ravi Editor', submittedAt: null, reviewedBy: draftState === 'REJECTED' ? 'Meera Admin' : null, reviewedAt: null, updatedBy: 'Ravi Editor', updatedAt: '2026-11-11T09:00:00.000Z' },
+    can: {} as AdminRecipeDetail['can'],
+  }
+}
+
+export const adminUserRow = (overrides: Partial<AdminUserRow> = {}): AdminUserRow => ({ id: 'user-1', name: 'Asha Verma', email: 'asha@example.com', role: 'USER', isActive: true, createdAt: '2026-11-01T10:00:00.000Z', lastLoginAt: '2026-11-10T10:00:00.000Z', ...overrides })

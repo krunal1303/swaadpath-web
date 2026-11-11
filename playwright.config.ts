@@ -15,7 +15,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  use: { baseURL: `http://localhost:${WEB_PORT}` },
+  // An action that cannot be performed fails fast with its locator instead of waiting for the whole test timeout.
+  use: { baseURL: `http://localhost:${WEB_PORT}`, actionTimeout: 20_000 },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },

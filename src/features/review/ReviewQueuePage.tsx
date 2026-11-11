@@ -59,7 +59,7 @@ export default function ReviewQueuePage() {
           <li key={item.id}>
             <Card interactive className="relative space-y-1.5">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <Link to={`/review/contributions/${item.id}`} className="min-w-0 text-base font-bold hover:text-primary after:absolute after:inset-0">
+                <Link to={`/admin/contributions/${item.id}`} className="min-w-0 text-base font-bold hover:text-primary after:absolute after:inset-0">
                   <span className="break-words">{item.title}</span>
                 </Link>
                 <StatusBadge status={item.status} />

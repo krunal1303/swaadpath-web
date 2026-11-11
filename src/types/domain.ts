@@ -139,3 +139,119 @@ export interface Paginated<T> {
   total: number
   totalPages: number
 }
+
+// ───────────────────────── Community contributions (M6) ─────────────────────────
+
+export type ContributionStatus = 'DRAFT' | 'SUBMITTED' | 'CHANGES_REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN'
+export type ProvenanceOrigin = 'OWN' | 'FAMILY' | 'FRIEND_OR_COMMUNITY'
+
+/** What the contributor wrote. Free text; an editor maps it onto the recipe catalogue when accepting. */
+export interface ContributionContent {
+  schemaVersion: 1
+  title: string
+  description?: string
+  servings?: number
+  preparationTime?: number
+  cookingTime?: number
+  difficulty?: Difficulty
+  dietaryType?: DietaryType
+  categorySlug?: string
+  cuisine?: string
+  ingredients: { name: string; quantity?: number; quantityMax?: number; unit?: Unit; note?: string }[]
+  steps: { title?: string; instruction: string }[]
+  tips?: string
+  story?: string
+  provenance?: { origin: ProvenanceOrigin; note?: string }
+}
+
+export type ContributionRecipeState = { state: 'IN_PREPARATION' | 'ARCHIVED'; slug: null } | { state: 'PUBLISHED'; slug: string }
+
+export interface ContributionSummary {
+  id: string
+  title: string
+  status: ContributionStatus
+  language: Locale
+  submittedAt: string | null
+  updatedAt: string
+  /** Editor feedback or the rejection reason; set only while it applies. */
+  reviewNotes: string | null
+  recipe: ContributionRecipeState | null
+}
+
+export interface ContributionHistoryEvent {
+  event: 'submitted' | 'changes_requested' | 'accepted' | 'rejected' | 'withdrawn'
+  at: string
+  by: 'you' | 'editorial team'
+  notes: string | null
+}
+
+export interface ContributionDetail extends ContributionSummary {
+  revision: number
+  content: ContributionContent
+  creditName: string | null
+  termsVersion: number | null
+  termsAcceptedAt: string | null
+  createdAt: string
+  history: ContributionHistoryEvent[]
+}
+
+export interface ContributionTerms {
+  /** False while contributions are switched off: the form must not be offered. */
+  enabled: boolean
+  version: number
+  status: 'DRAFT_PENDING_LEGAL_REVIEW'
+  text: string
+}
+
+export interface ContributionDraftInput {
+  language: Locale
+  content: ContributionContent
+}
+
+export interface ContributionSubmitInput {
+  revision: number
+  creditName: string
+  termsVersion: number
+  confirmations: Record<'ownOrFamilyRecipe' | 'notCopiedFromPublishedWork' | 'grantLicence' | 'adultOrGuardianConsent', true>
+}
+
+// Editorial review (EDITOR and ADMIN only; the server enforces it)
+export type ReviewStatusFilter = 'submitted' | 'changes_requested' | 'accepted' | 'rejected' | 'withdrawn' | 'all'
+
+export interface ReviewQueueItem {
+  id: string
+  title: string
+  language: Locale
+  status: ContributionStatus
+  creditName: string | null
+  /** Staff only: the account name, never the email. */
+  contributor: { id: string; name: string }
+  submittedAt: string | null
+  updatedAt: string
+  reviewNotes: string | null
+}
+
+export interface ReviewDetail extends ReviewQueueItem {
+  revision: number
+  content: ContributionContent
+  termsVersion: number | null
+  termsAcceptedAt: string | null
+  history: { event: ContributionHistoryEvent['event']; at: string; notes: string | null; actor: { name: string; role: Role } | null }[]
+  contributorStats: Record<'submitted' | 'accepted' | 'rejected' | 'withdrawn', number>
+  recipe: { id: string; state: ContributionRecipeState['state']; slug: string | null } | null
+  suggestions: { ingredients: ({ ingredientId: string; name: string } | null)[]; category: { id: string; slug: string } | null }
+}
+
+export interface ReviewLookups {
+  categories: { id: string; slug: string; name: string }[]
+  ingredients: { id: string; name: string; defaultUnit: Unit; defaultScalingMode: ScalingMode }[]
+}
+
+export interface AcceptInput {
+  categoryId: string
+  cuisine: string
+  difficulty: Difficulty
+  dietaryType: DietaryType
+  ingredients: { ingredientId: string; scalingMode?: ScalingMode }[]
+  english?: { name: string; description: string; tips?: string; steps: { title: string; instruction: string }[] }
+}

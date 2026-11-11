@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 import { RequireAuth } from '@/features/auth/RequireAuth'
+import { RequireRole } from '@/features/auth/RequireRole'
 import { ClientLayout } from '@/layouts/client/ClientLayout'
 import type { ClientRouteHandle } from '@/layouts/client/navItems'
 import { RouteError } from './RouteError'
@@ -15,6 +16,20 @@ const protectedPage = (load: () => Promise<PageModule>) => async () => {
     Component: () => (
       <RequireAuth>
         <Page />
+      </RequireAuth>
+    ),
+  }
+}
+
+/** A page for editors and administrators. The role check here only chooses what to show; the API enforces it. */
+const staffPage = (load: () => Promise<PageModule>) => async () => {
+  const Page = (await load()).default
+  return {
+    Component: () => (
+      <RequireAuth>
+        <RequireRole roles={['EDITOR', 'ADMIN']}>
+          <Page />
+        </RequireRole>
       </RequireAuth>
     ),
   }
@@ -37,6 +52,12 @@ const clientRoutes: RouteObject = {
     { path: 'my-cooking', lazy: protectedPage(() => import('@/features/library/pages/MyCookingPage')) },
     { path: 'favorites', lazy: protectedPage(() => import('@/features/library/pages/FavoritesPage')) },
     { path: 'profile', lazy: page(() => import('@/features/profile/ProfilePage')) },
+    { path: 'contribute', lazy: page(() => import('@/features/contributions/pages/ContributeIntroPage')) },
+    { path: 'contribute/my', lazy: protectedPage(() => import('@/features/contributions/pages/MyContributionsPage')) },
+    { path: 'contribute/new', handle: { hideTabBar: true } satisfies ClientRouteHandle, lazy: protectedPage(() => import('@/features/contributions/pages/ContributionFormPage')) },
+    { path: 'contribute/:id', handle: { hideTabBar: true } satisfies ClientRouteHandle, lazy: protectedPage(() => import('@/features/contributions/pages/ContributionFormPage')) },
+    { path: 'review/contributions', lazy: staffPage(() => import('@/features/review/ReviewQueuePage')) },
+    { path: 'review/contributions/:id', lazy: staffPage(() => import('@/features/review/ReviewDetailPage')) },
     { path: '*', loader: () => { throw new Response('Not found', { status: 404 }) } },
   ],
 }

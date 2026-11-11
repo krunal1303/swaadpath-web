@@ -1,3 +1,4 @@
+import type { FakeContribution } from './fakeApi'
 import type { CookingSession, RecipeDetail, RecipeIngredient, RecipeStep, RecipeSummary, User } from '@/types/domain'
 
 export const user: User = {
@@ -84,6 +85,47 @@ export function session(detail: RecipeDetail, overrides: Partial<CookingSession>
     startedAt: '2026-11-10T10:00:00.000Z',
     lastActivityAt: '2026-11-10T10:05:00.000Z',
     completedAt: null,
+    ...overrides,
+  }
+}
+
+export const editorUser: User = { ...user, id: 'editor-1', name: 'Ravi Editor', email: 'ravi@example.com', role: 'EDITOR' }
+export const adminUser: User = { ...user, id: 'admin-1', name: 'Meera Admin', email: 'meera@example.com', role: 'ADMIN' }
+
+/** A complete English contribution; tests override what they care about. */
+export function contribution(overrides: Partial<FakeContribution> = {}): FakeContribution {
+  return {
+    id: 'contribution-1',
+    ownerId: user.id,
+    contributorName: user.name,
+    title: 'Grandma Dal',
+    status: 'DRAFT',
+    language: 'en',
+    submittedAt: null,
+    updatedAt: '2026-11-10T10:00:00.000Z',
+    reviewNotes: null,
+    recipe: null,
+    revision: 1,
+    content: {
+      schemaVersion: 1,
+      title: 'Grandma Dal',
+      description: 'A simple family dal.',
+      servings: 4,
+      preparationTime: 10,
+      cookingTime: 25,
+      difficulty: 'EASY',
+      ingredients: [
+        { name: 'Toor dal', quantity: 1, unit: 'CUP' },
+        { name: 'Salt', unit: 'TO_TASTE' },
+      ],
+      steps: [{ instruction: 'Boil the dal until soft.' }, { instruction: 'Temper and serve hot.' }],
+      provenance: { origin: 'FAMILY', note: 'From my grandmother' },
+    },
+    creditName: null,
+    termsVersion: null,
+    termsAcceptedAt: null,
+    createdAt: '2026-11-10T09:00:00.000Z',
+    history: [],
     ...overrides,
   }
 }

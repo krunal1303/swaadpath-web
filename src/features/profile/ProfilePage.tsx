@@ -1,8 +1,9 @@
-import { LogOut } from 'lucide-react'
+import { ClipboardCheck, LogOut, PencilLine } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PageContainer, PageHeader } from '@/components/layout/PageContainer'
 import { Avatar, Button, ButtonLink, Card, EmptyState, SegmentedControl, Skeleton, useToast } from '@/components/ui'
 import { useLogout, useSession } from '@/features/auth/api'
+import { useContributionTerms } from '@/features/contributions/api'
 import { useLocale } from '@/hooks/useLocale'
 import type { Locale } from '@/types/domain'
 
@@ -11,6 +12,8 @@ export default function ProfilePage() {
   const { locale, setLocale } = useLocale()
   const { user, isLoading } = useSession()
   const logout = useLogout()
+  // Only offered while contributions are open; otherwise the page does not mention them at all.
+  const contributions = useContributionTerms()
   const toast = useToast()
 
   if (isLoading) {
@@ -39,6 +42,26 @@ export default function ProfilePage() {
             <p className="mt-1 mb-3 text-sm text-muted">{t('profile.languageHint')}</p>
             <LanguageSwitch locale={locale} onChange={(value) => void setLocale(value)} />
           </Card>
+
+          {contributions.data?.enabled && (
+            <Card>
+              <h2 className="text-base font-bold">{t('contribute.profileTitle')}</h2>
+              <p className="mt-1 mb-3 text-sm text-muted">{t('contribute.profileBody')}</p>
+              <ButtonLink to="/contribute" variant="outline" size="sm" leadingIcon={<PencilLine className="size-4" />}>
+                {t('contribute.profileLink')}
+              </ButtonLink>
+            </Card>
+          )}
+
+          {(user.role === 'EDITOR' || user.role === 'ADMIN') && (
+            <Card>
+              <h2 className="text-base font-bold">{t('contribute.reviewTitle')}</h2>
+              <p className="mt-1 mb-3 text-sm text-muted">{t('contribute.reviewBody')}</p>
+              <ButtonLink to="/review/contributions" variant="outline" size="sm" leadingIcon={<ClipboardCheck className="size-4" />}>
+                {t('contribute.profileLink')}
+              </ButtonLink>
+            </Card>
+          )}
 
           <Button
             variant="outline"

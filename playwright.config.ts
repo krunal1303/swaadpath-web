@@ -31,7 +31,15 @@ export default defineConfig({
       url: `http://localhost:${API_PORT}/api/v1/health`,
       reuseExistingServer: false,
       timeout: 60_000,
-      env: { PORT: String(API_PORT), APP_ORIGINS: `http://localhost:${WEB_PORT}`, LOG_LEVEL: 'warn', NODE_ENV: 'development' },
+      env: {
+        PORT: String(API_PORT),
+        APP_ORIGINS: `http://localhost:${WEB_PORT}`,
+        LOG_LEVEL: 'warn',
+        NODE_ENV: 'development',
+        // Contributions stay OFF (the real default). Only a local run that asks for it on the command line, with
+        // E2E_CONTRIBUTIONS=on, starts this throw-away API with them enabled to exercise the workflow.
+        CONTRIBUTIONS_ENABLED: process.env.E2E_CONTRIBUTIONS === 'on' ? 'true' : 'false',
+      },
     },
     {
       command: `npx vite --port ${WEB_PORT} --strictPort`,

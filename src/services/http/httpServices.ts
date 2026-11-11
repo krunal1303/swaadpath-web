@@ -1,5 +1,20 @@
 /** Backend implementations: one call per endpoint of `/api/v1` (docs/API.md in swaadpath.api). */
-import type { Category, CookingSession, Cuisine, FavoriteRecipe, Paginated, RecipeDetail, RecipeSummary, User } from '@/types/domain'
+import type {
+  Category,
+  ContributionDetail,
+  ContributionSummary,
+  ContributionTerms,
+  CookingSession,
+  Cuisine,
+  FavoriteRecipe,
+  Paginated,
+  RecipeDetail,
+  RecipeSummary,
+  ReviewDetail,
+  ReviewLookups,
+  ReviewQueueItem,
+  User,
+} from '@/types/domain'
 import { ApiError } from '../api/errors'
 import type { Services } from '../api/contracts'
 import { http, httpEnvelope } from './client'
@@ -34,6 +49,26 @@ export const httpServices: Services = {
       http<CookingSession>(`/me/cooking/${slug(value)}/start`, { method: 'POST', query: { lang }, body: servings === undefined ? {} : { servings } }),
     updateCooking: (value, input, lang) => http<CookingSession>(`/me/cooking/${slug(value)}`, { method: 'PATCH', query: { lang }, body: input }),
     completeCooking: (value, lang) => http<CookingSession>(`/me/cooking/${slug(value)}/complete`, { method: 'POST', query: { lang } }),
+  },
+
+  contributions: {
+    getTerms: () => http<ContributionTerms>('/contributions/terms'),
+    list: (query) => paginated<ContributionSummary>('/contributions', query),
+    get: (id) => http<ContributionDetail>(`/contributions/${slug(id)}`),
+    create: (input) => http<ContributionDetail>('/contributions', { method: 'POST', body: input }),
+    update: (id, input) => http<ContributionDetail>(`/contributions/${slug(id)}`, { method: 'PATCH', body: input }),
+    submit: (id, input) => http<ContributionDetail>(`/contributions/${slug(id)}/submit`, { method: 'POST', body: input }),
+    withdraw: (id) => http<ContributionDetail>(`/contributions/${slug(id)}/withdraw`, { method: 'POST', body: {} }),
+    remove: (id) => http<void>(`/contributions/${slug(id)}`, { method: 'DELETE' }),
+  },
+
+  review: {
+    list: (query) => paginated<ReviewQueueItem>('/admin/contributions', query),
+    get: (id) => http<ReviewDetail>(`/admin/contributions/${slug(id)}`),
+    lookups: () => http<ReviewLookups>('/admin/contributions/lookups'),
+    requestChanges: (id, notes) => http<ReviewDetail>(`/admin/contributions/${slug(id)}/request-changes`, { method: 'POST', body: { notes } }),
+    accept: (id, input) => http<{ recipeId: string; contribution: ReviewDetail }>(`/admin/contributions/${slug(id)}/accept`, { method: 'POST', body: input }),
+    reject: (id, notes) => http<ReviewDetail>(`/admin/contributions/${slug(id)}/reject`, { method: 'POST', body: { notes } }),
   },
 
   auth: {

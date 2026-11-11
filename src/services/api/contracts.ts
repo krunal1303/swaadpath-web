@@ -3,7 +3,13 @@
  * (The AI assistant and admin contracts that used to live here were mock-only; they return with their milestones.)
  */
 import type {
+  AcceptInput,
   Category,
+  ContributionDetail,
+  ContributionDraftInput,
+  ContributionSubmitInput,
+  ContributionSummary,
+  ContributionTerms,
   CookingSession,
   CookingStatus,
   Cuisine,
@@ -14,6 +20,10 @@ import type {
   Paginated,
   QualityStatus,
   RecipeDetail,
+  ReviewDetail,
+  ReviewLookups,
+  ReviewQueueItem,
+  ReviewStatusFilter,
   RecipeSummary,
   SourceType,
   User,
@@ -88,10 +98,36 @@ export interface AuthApi {
   logout(): Promise<void>
 }
 
+/** Recipe contributions (M6). Every call except `getTerms` answers 503 CONTRIBUTIONS_DISABLED while the feature is off. */
+export interface ContributionsApi {
+  /** Always available; `enabled` says whether contributing is open. */
+  getTerms(): Promise<ContributionTerms>
+  list(query?: { page?: number; pageSize?: number }): Promise<Paginated<ContributionSummary>>
+  get(id: string): Promise<ContributionDetail>
+  create(input: ContributionDraftInput): Promise<ContributionDetail>
+  update(id: string, input: ContributionDraftInput & { revision: number }): Promise<ContributionDetail>
+  submit(id: string, input: ContributionSubmitInput): Promise<ContributionDetail>
+  withdraw(id: string): Promise<ContributionDetail>
+  remove(id: string): Promise<void>
+}
+
+/** Editorial review of contributions. EDITOR and ADMIN only; the server rejects everyone else (401/403). */
+export interface ReviewApi {
+  list(query: { status: ReviewStatusFilter; page?: number; pageSize?: number }): Promise<Paginated<ReviewQueueItem>>
+  get(id: string): Promise<ReviewDetail>
+  lookups(): Promise<ReviewLookups>
+  requestChanges(id: string, notes: string): Promise<ReviewDetail>
+  accept(id: string, input: AcceptInput): Promise<{ recipeId: string; contribution: ReviewDetail }>
+  /** ADMIN only. */
+  reject(id: string, notes: string): Promise<ReviewDetail>
+}
+
 export interface Services {
   recipes: RecipesApi
   library: LibraryApi
   auth: AuthApi
+  contributions: ContributionsApi
+  review: ReviewApi
 }
 
 export type { CookingStatus, QualityStatus }

@@ -1,7 +1,9 @@
 import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Chip } from '@/components/ui'
-import type { ExploreFilters } from '../useExploreFilters'
+import { cuisineLabel } from '@/features/recipes/amounts'
+import { useCuisines } from '@/features/recipes/api'
+import { DIETS, DIFFICULTIES, TIMES, type ExploreFilters } from '../useExploreFilters'
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
@@ -20,14 +22,17 @@ interface FilterPanelProps {
   onChange: (patch: Partial<ExploreFilters>) => void
 }
 
+const dietKey = (diet: string) => diet.toUpperCase().replaceAll('-', '_') as 'VEGETARIAN' | 'EGGETARIAN' | 'NON_VEGETARIAN' | 'VEGAN'
+
 export function FilterPanel({ filters, onChange }: FilterPanelProps) {
   const { t } = useTranslation()
+  const cuisines = useCuisines()
 
   const sortOptions = [
     ['popular', t('explore.sortPopular')],
-    ['rating', t('explore.sortRating')],
     ['quickest', t('explore.sortQuickest')],
     ['newest', t('explore.sortNewest')],
+    ['name', t('explore.sortName')],
   ] as const
 
   return (
@@ -44,9 +49,9 @@ export function FilterPanel({ filters, onChange }: FilterPanelProps) {
         <Chip selected={!filters.diet} onClick={() => onChange({ diet: '' })}>
           {t('explore.all')}
         </Chip>
-        {(['veg', 'non-veg'] as const).map((diet) => (
+        {DIETS.map((diet) => (
           <Chip key={diet} selected={filters.diet === diet} onClick={() => onChange({ diet })}>
-            {t(`diet.${diet}`)}
+            {t(`diet.${dietKey(diet)}`)}
           </Chip>
         ))}
       </Group>
@@ -55,9 +60,9 @@ export function FilterPanel({ filters, onChange }: FilterPanelProps) {
         <Chip selected={!filters.difficulty} onClick={() => onChange({ difficulty: '' })}>
           {t('explore.all')}
         </Chip>
-        {(['easy', 'medium', 'hard'] as const).map((level) => (
+        {DIFFICULTIES.map((level) => (
           <Chip key={level} selected={filters.difficulty === level} onClick={() => onChange({ difficulty: level })}>
-            {t(`difficulty.${level}`)}
+            {t(`difficulty.${level.toUpperCase() as 'EASY' | 'MEDIUM' | 'HARD'}`)}
           </Chip>
         ))}
       </Group>
@@ -66,12 +71,25 @@ export function FilterPanel({ filters, onChange }: FilterPanelProps) {
         <Chip selected={!filters.time} onClick={() => onChange({ time: '' })}>
           {t('explore.anyTime')}
         </Chip>
-        {(['20', '30', '60'] as const).map((time) => (
+        {TIMES.map((time) => (
           <Chip key={time} selected={filters.time === time} onClick={() => onChange({ time })}>
             {t('explore.under', { count: Number(time) })}
           </Chip>
         ))}
       </Group>
+
+      {cuisines.data && cuisines.data.length > 0 && (
+        <Group title={t('explore.cuisine')}>
+          <Chip selected={!filters.cuisine} onClick={() => onChange({ cuisine: '' })}>
+            {t('explore.all')}
+          </Chip>
+          {cuisines.data.map((cuisine) => (
+            <Chip key={cuisine.slug} selected={filters.cuisine === cuisine.slug} onClick={() => onChange({ cuisine: cuisine.slug })}>
+              {cuisineLabel(t, cuisine.slug)}
+            </Chip>
+          ))}
+        </Group>
+      )}
     </div>
   )
 }

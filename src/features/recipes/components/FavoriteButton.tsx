@@ -1,19 +1,20 @@
 import { Heart } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useFavoriteIds, useToggleFavorite } from '@/features/library/api'
+import { useFavoriteSlugs, useToggleFavorite } from '@/features/library/api'
 import { cn } from '@/lib/cn'
 
 interface FavoriteButtonProps {
-  recipeId: string
+  slug: string
   className?: string
   tone?: 'glass' | 'surface'
 }
 
-export function FavoriteButton({ recipeId, className, tone = 'glass' }: FavoriteButtonProps) {
+/** Heart toggle. Guests are sent to sign in; signed-in users save/unsave instantly (optimistic). */
+export function FavoriteButton({ slug, className, tone = 'glass' }: FavoriteButtonProps) {
   const { t } = useTranslation()
-  const { data: favorites = [] } = useFavoriteIds()
-  const toggle = useToggleFavorite()
-  const active = favorites.includes(recipeId)
+  const { data: favorites = [] } = useFavoriteSlugs()
+  const { toggle } = useToggleFavorite()
+  const active = favorites.includes(slug)
 
   return (
     <button
@@ -24,7 +25,7 @@ export function FavoriteButton({ recipeId, className, tone = 'glass' }: Favorite
         // Cards are links — keep the tap from navigating.
         e.preventDefault()
         e.stopPropagation()
-        toggle.mutate(recipeId)
+        toggle(slug, active)
       }}
       className={cn(
         'flex size-10 items-center justify-center rounded-full transition-[transform,background-color] duration-200 active:scale-90 focus-visible:outline-none focus-visible:shadow-ring',

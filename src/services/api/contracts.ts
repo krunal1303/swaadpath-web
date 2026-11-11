@@ -1,49 +1,73 @@
 /**
- * Service contracts. UI code depends only on these interfaces — never on a concrete
- * implementation — so the mock layer can be swapped for the real backend without UI changes.
+ * Service contracts. UI code depends only on these interfaces, which mirror the backend's `/api/v1` public API.
+ * (The AI assistant and admin contracts that used to live here were mock-only; they return with their milestones.)
  */
 import type {
   Category,
-  ChatMessage,
   CookingSession,
-  Diet,
+  CookingStatus,
+  Cuisine,
+  DietaryType,
   Difficulty,
+  FavoriteRecipe,
   Locale,
   Paginated,
-  Recipe,
-  RecipeStatus,
+  QualityStatus,
+  RecipeDetail,
   RecipeSummary,
+  SourceType,
   User,
-  UserStats,
 } from '@/types/domain'
 
-export type RecipeSort = 'popular' | 'rating' | 'quickest' | 'newest'
+export type RecipeSort = 'newest' | 'quickest' | 'popular' | 'name'
 
 export interface RecipeQuery {
-  search?: string
+  /** Recipe name, at least 2 characters (shorter text is not sent). */
+  q?: string
   category?: string
-  diet?: Diet
-  difficulty?: Difficulty
-  /** Upper bound for prep + cook time. */
-  maxMinutes?: number
+  cuisine?: string
+  difficulty?: Lowercase<Difficulty> | Difficulty
+  diet?: Lowercase<DietaryType> | DietaryType | 'non-vegetarian'
+  maxPrepTime?: number
+  maxCookTime?: number
+  /** Preparation + cooking, in minutes. */
+  maxTime?: number
+  quality?: 'source_reviewed' | 'kitchen_tested'
+  source?: SourceType | Lowercase<SourceType>
   featured?: boolean
   sort?: RecipeSort
   page?: number
   pageSize?: number
+  lang?: Locale
 }
 
 export interface RecipesApi {
   list(query?: RecipeQuery): Promise<Paginated<RecipeSummary>>
-  getBySlug(slug: string): Promise<Recipe>
-  listCategories(): Promise<Category[]>
+  getBySlug(slug: string, lang: Locale): Promise<RecipeDetail>
+  listCategories(lang: Locale): Promise<Category[]>
+  listCuisines(): Promise<Cuisine[]>
+}
+
+export interface PageQuery {
+  page?: number
+  pageSize?: number
+  lang?: Locale
 }
 
 export interface LibraryApi {
-  listFavoriteIds(): Promise<string[]>
-  toggleFavorite(recipeId: string): Promise<{ recipeId: string; isFavorite: boolean }>
-  listCookingSessions(): Promise<CookingSession[]>
-  saveCookingProgress(input: { recipeId: string; recipeSlug: string; currentStep: number; totalSteps: number }): Promise<CookingSession>
-  getStats(): Promise<UserStats>
+  /** Slugs of every saved (public) recipe, newest first — for the hearts on cards. */
+  listFavoriteSlugs(): Promise<string[]>
+  listFavorites(query?: PageQuery): Promise<Paginated<FavoriteRecipe>>
+  /** Idempotent. */
+  addFavorite(slug: string): Promise<void>
+  /** Idempotent: removing a recipe that is not a favourite succeeds. */
+  removeFavorite(slug: string): Promise<void>
+
+  listCookingSessions(query?: PageQuery & { status?: 'in_progress' | 'completed' }): Promise<Paginated<CookingSession>>
+  /** Starts, or resumes an active session. A finished session restarts at step 1. */
+  startCooking(slug: string, input: { servings?: number | null; lang: Locale }): Promise<CookingSession>
+  updateCooking(slug: string, input: { currentStep?: number; servings?: number | null }, lang: Locale): Promise<CookingSession>
+  completeCooking(slug: string, lang: Locale): Promise<CookingSession>
 }
 
 export interface Credentials {
@@ -53,52 +77,21 @@ export interface Credentials {
 
 export interface RegisterInput extends Credentials {
   name: string
-}
-
-export interface AuthSession {
-  user: User
-  token: string
+  language: Locale
 }
 
 export interface AuthApi {
-  login(input: Credentials): Promise<AuthSession>
-  register(input: RegisterInput): Promise<AuthSession>
-  requestPasswordReset(email: string): Promise<void>
-  logout(): Promise<void>
+  /** The signed-in user, or null for guests (a 401 from the server is not an error here). */
   getCurrentUser(): Promise<User | null>
-  updatePreferences(input: { preferredLocale: Locale }): Promise<User>
-}
-
-export interface AssistantApi {
-  /** Sends a message and returns the assistant's reply. Streaming can be added behind this later. */
-  sendMessage(input: { message: string; history: ChatMessage[]; recipeSlug?: string; locale: Locale }): Promise<ChatMessage>
-}
-
-/* --------------------------------------------- Admin --------------------------------------------- */
-
-export interface AdminRecipeQuery extends RecipeQuery {
-  status?: RecipeStatus | 'all'
-}
-
-export type RecipeInput = Omit<Recipe, 'id' | 'createdAt' | 'updatedAt' | 'rating' | 'ratingCount' | 'cookedCount'>
-
-export interface ReviewDecision {
-  decision: 'approve' | 'request_changes' | 'reject'
-  notes: string
-  checklist: Record<string, boolean>
-}
-
-export interface AdminApi {
-  listRecipes(query?: AdminRecipeQuery): Promise<Paginated<Recipe>>
-  getRecipe(id: string): Promise<Recipe>
-  saveRecipe(id: string | null, input: RecipeInput): Promise<Recipe>
-  reviewRecipe(id: string, decision: ReviewDecision): Promise<Recipe>
+  login(input: Credentials): Promise<User>
+  register(input: RegisterInput): Promise<User>
+  logout(): Promise<void>
 }
 
 export interface Services {
   recipes: RecipesApi
   library: LibraryApi
   auth: AuthApi
-  assistant: AssistantApi
-  admin: AdminApi
 }
+
+export type { CookingStatus, QualityStatus }

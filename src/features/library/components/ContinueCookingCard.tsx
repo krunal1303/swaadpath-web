@@ -1,31 +1,33 @@
 import { Play } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useLocale } from '@/hooks/useLocale'
+import { RecipeImage } from '@/features/recipes/components/RecipeImage'
 import { cn } from '@/lib/cn'
-import { resizeImage } from '@/lib/image'
-import type { CookingSession, RecipeSummary } from '@/types/domain'
+import type { CookingSession } from '@/types/domain'
 
 interface ContinueCookingCardProps {
   session: CookingSession
-  recipe: RecipeSummary
   className?: string
+  /** Heading above the title (defaults to "Continue cooking"). */
+  eyebrow?: string
 }
 
-export function ContinueCookingCard({ session, recipe, className }: ContinueCookingCardProps) {
+/** An in-progress recipe with its step progress and a resume button. */
+export function ContinueCookingCard({ session, className, eyebrow }: ContinueCookingCardProps) {
   const { t } = useTranslation()
-  const { l } = useLocale()
-  const progress = Math.round((session.currentStep / session.totalSteps) * 100)
+  const { recipe } = session
+  // The cook is ON currentStep, so the steps before it are done.
+  const progress = Math.round(((session.currentStep - 1) / Math.max(1, session.totalSteps)) * 100)
 
   return (
     <Link
-      to={`/recipes/${recipe.slug}/cook?step=${session.currentStep + 1}`}
+      to={`/recipes/${recipe.slug}/cook`}
       className={cn('group flex items-center gap-4 rounded-card border border-line bg-surface p-3 pr-4 transition-shadow hover:shadow-card', className)}
     >
-      <img src={resizeImage(recipe.image, 240)} alt="" className="size-[4.5rem] shrink-0 rounded-tile object-cover" />
+      <RecipeImage image={recipe.image} width={240} className="size-[4.5rem] shrink-0 rounded-tile object-cover" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold tracking-wide text-primary uppercase">{t('home.continueCooking')}</p>
-        <h3 className="mt-0.5 truncate text-[0.9375rem] font-bold">{l(recipe.title)}</h3>
+        <p className="text-xs font-semibold tracking-wide text-primary uppercase">{eyebrow ?? t('home.continueCooking')}</p>
+        <h3 className="mt-0.5 truncate text-[0.9375rem] font-bold">{recipe.name}</h3>
         <div className="mt-2 flex items-center gap-2.5">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${progress}%` }} />

@@ -1,55 +1,56 @@
-/**
- * Real backend implementations. Each method documents the REST endpoint the Hono API should expose.
- * Activate with VITE_API_MODE=http.
- */
-import type { Category, ChatMessage, CookingSession, Paginated, Recipe, RecipeSummary, User, UserStats } from '@/types/domain'
+/** Backend implementations: one call per endpoint of `/api/v1` (docs/API.md in swaadpath.api). */
+import type { Category, CookingSession, Cuisine, FavoriteRecipe, Paginated, RecipeDetail, RecipeSummary, User } from '@/types/domain'
+import { ApiError } from '../api/errors'
 import type { Services } from '../api/contracts'
-import { tokenStore } from '../tokenStore'
-import { http } from './client'
+import { http, httpEnvelope } from './client'
+
+/** List endpoints return `data: []` plus pagination in `meta`; the UI wants `{ items, total, ... }`. */
+async function paginated<T>(path: string, query: object | undefined): Promise<Paginated<T>> {
+  const { data, meta } = await httpEnvelope<T[]>(path, { query })
+  const m = meta as Partial<Paginated<T>>
+  return { items: data, page: m.page ?? 1, pageSize: m.pageSize ?? data.length, total: m.total ?? data.length, totalPages: m.totalPages ?? 1 }
+}
+
+const slug = (value: string) => encodeURIComponent(value)
 
 export const httpServices: Services = {
   recipes: {
-    list: (query) => http<Paginated<RecipeSummary>>('/recipes', { query }), // GET /recipes?search&category&diet&difficulty&maxMinutes&sort&page&pageSize
-    getBySlug: (slug) => http<Recipe>(`/recipes/${encodeURIComponent(slug)}`), // GET /recipes/:slug
-    listCategories: () => http<Category[]>('/categories'), // GET /categories
+    list: (query) => paginated<RecipeSummary>('/recipes', query),
+    getBySlug: (value, lang) => http<RecipeDetail>(`/recipes/${slug(value)}`, { query: { lang } }),
+    listCategories: (lang) => http<Category[]>('/categories', { query: { lang } }),
+    listCuisines: () => http<Cuisine[]>('/cuisines'),
   },
 
   library: {
-    listFavoriteIds: () => http<string[]>('/me/favorites'), // GET /me/favorites
-    toggleFavorite: (recipeId) => http(`/me/favorites/${recipeId}/toggle`, { method: 'POST' }), // POST /me/favorites/:recipeId/toggle
-    listCookingSessions: () => http<CookingSession[]>('/me/cooking-sessions'), // GET /me/cooking-sessions
-    saveCookingProgress: (input) => http<CookingSession>('/me/cooking-sessions', { method: 'PUT', body: input }), // PUT /me/cooking-sessions
-    getStats: () => http<UserStats>('/me/stats'), // GET /me/stats
+    listFavoriteSlugs: () => http<string[]>('/me/favorites/slugs'),
+    listFavorites: (query) => paginated<FavoriteRecipe>('/me/favorites', query),
+    addFavorite: async (value) => {
+      await http<unknown>(`/me/favorites/${slug(value)}`, { method: 'PUT' })
+    },
+    removeFavorite: (value) => http<void>(`/me/favorites/${slug(value)}`, { method: 'DELETE' }),
+
+    listCookingSessions: (query) => paginated<CookingSession>('/me/cooking', query),
+    startCooking: (value, { servings, lang }) =>
+      http<CookingSession>(`/me/cooking/${slug(value)}/start`, { method: 'POST', query: { lang }, body: servings === undefined ? {} : { servings } }),
+    updateCooking: (value, input, lang) => http<CookingSession>(`/me/cooking/${slug(value)}`, { method: 'PATCH', query: { lang }, body: input }),
+    completeCooking: (value, lang) => http<CookingSession>(`/me/cooking/${slug(value)}/complete`, { method: 'POST', query: { lang } }),
   },
 
   auth: {
+    async getCurrentUser() {
+      try {
+        return (await http<{ user: User }>('/auth/me')).user
+      } catch (error) {
+        if (error instanceof ApiError && error.isUnauthorized) return null
+        throw error
+      }
+    },
     async login(input) {
-      const session = await http<{ user: User; token: string }>('/auth/login', { method: 'POST', body: input })
-      tokenStore.set(session.token)
-      return session
+      return (await http<{ user: User }>('/auth/login', { method: 'POST', body: input })).user
     },
     async register(input) {
-      const session = await http<{ user: User; token: string }>('/auth/register', { method: 'POST', body: input })
-      tokenStore.set(session.token)
-      return session
+      return (await http<{ user: User }>('/auth/register', { method: 'POST', body: input })).user
     },
-    requestPasswordReset: (email) => http<void>('/auth/password-reset', { method: 'POST', body: { email } }),
-    async logout() {
-      await http<void>('/auth/logout', { method: 'POST' }).finally(() => tokenStore.clear())
-    },
-    getCurrentUser: () => (tokenStore.get() ? http<User>('/me') : Promise.resolve(null)), // GET /me
-    updatePreferences: (input) => http<User>('/me/preferences', { method: 'PATCH', body: input }),
-  },
-
-  assistant: {
-    sendMessage: (input) => http<ChatMessage>('/assistant/messages', { method: 'POST', body: input }), // POST /assistant/messages
-  },
-
-  admin: {
-    listRecipes: (query) => http<Paginated<Recipe>>('/admin/recipes', { query }),
-    getRecipe: (id) => http<Recipe>(`/admin/recipes/${id}`),
-    saveRecipe: (id, input) =>
-      id ? http<Recipe>(`/admin/recipes/${id}`, { method: 'PUT', body: input }) : http<Recipe>('/admin/recipes', { method: 'POST', body: input }),
-    reviewRecipe: (id, decision) => http<Recipe>(`/admin/recipes/${id}/review`, { method: 'POST', body: decision }),
+    logout: () => http<void>('/auth/logout', { method: 'POST' }),
   },
 }

@@ -3,23 +3,21 @@ import { SearchX, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PageContainer, PageHeader } from '@/components/layout/PageContainer'
 import { Button, Chip, EmptyState, ErrorState, Modal, SearchField } from '@/components/ui'
-import { useCategories, useRecipes } from '@/features/recipes/api'
+import { useCategories, useInfiniteRecipes } from '@/features/recipes/api'
 import { RecipeCard, RecipeCardSkeleton } from '@/features/recipes/components/RecipeCard'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { useLocale } from '@/hooks/useLocale'
 import { cn } from '@/lib/cn'
 import { FilterPanel } from './components/FilterPanel'
 import { useExploreFilters } from './useExploreFilters'
 
 export default function ExplorePage() {
   const { t } = useTranslation()
-  const { l } = useLocale()
   const { filters, update, clear, activeCount, query } = useExploreFilters()
   const [search, setSearch] = useState(filters.q)
   const debouncedSearch = useDebouncedValue(search, 250)
   const [sheetOpen, setSheetOpen] = useState(false)
   const categories = useCategories()
-  const recipes = useRecipes(query)
+  const recipes = useInfiniteRecipes(query)
 
   // Push the debounced search into the URL — only when the typed value actually changes,
   // so clearing filters can't be overwritten by a stale debounced value.
@@ -33,11 +31,13 @@ export default function ExplorePage() {
   const resetAll = () => {
     setSearch('')
     lastPushed.current = ''
-    update({ q: '', category: '', diet: '', difficulty: '', time: '', sort: 'popular' })
+    update({ q: '', category: '', cuisine: '', diet: '', difficulty: '', time: '', sort: 'popular' })
   }
 
-  const total = recipes.data?.total ?? 0
+  const items = recipes.data?.pages.flatMap((page) => page.items) ?? []
+  const total = recipes.data?.pages[0]?.total ?? 0
   const hasFilters = activeCount > 0 || Boolean(filters.category) || Boolean(filters.q)
+  const topLevel = categories.data?.filter((category) => category.parentSlug === null && category.recipeCount > 0)
 
   return (
     <PageContainer className="pb-12 md:pb-20">
@@ -70,9 +70,9 @@ export default function ExplorePage() {
           <Chip selected={!filters.category} onClick={() => update({ category: '' })}>
             {t('explore.all')}
           </Chip>
-          {categories.data?.map((category) => (
-            <Chip key={category.id} selected={filters.category === category.slug} onClick={() => update({ category: category.slug })}>
-              {l(category.name)}
+          {topLevel?.map((category) => (
+            <Chip key={category.slug} selected={filters.category === category.slug} onClick={() => update({ category: category.slug })}>
+              {category.name}
             </Chip>
           ))}
         </div>
@@ -94,7 +94,7 @@ export default function ExplorePage() {
           <p className="mb-4 text-sm font-medium text-muted">{recipes.data ? t('explore.results', { count: total }) : t('common.loading')}</p>
 
           {recipes.isError ? (
-            <ErrorState onRetry={() => recipes.refetch()} />
+            <ErrorState onRetry={() => void recipes.refetch()} />
           ) : recipes.data && total === 0 ? (
             <EmptyState
               icon={<SearchX />}
@@ -107,16 +107,25 @@ export default function ExplorePage() {
               }
             />
           ) : (
-            <div
-              className={cn(
-                'grid grid-cols-2 gap-x-4 gap-y-7 transition-opacity sm:grid-cols-3 md:gap-x-6 md:gap-y-10',
-                recipes.isPlaceholderData && 'opacity-60',
+            <>
+              <div
+                className={cn(
+                  'grid grid-cols-2 gap-x-4 gap-y-7 transition-opacity sm:grid-cols-3 md:gap-x-6 md:gap-y-10',
+                  recipes.isPlaceholderData && 'opacity-60',
+                )}
+              >
+                {recipes.data
+                  ? items.map((recipe, i) => <RecipeCard key={recipe.slug} recipe={recipe} priority={i < 4} />)
+                  : Array.from({ length: 6 }, (_, i) => <RecipeCardSkeleton key={i} />)}
+              </div>
+              {recipes.hasNextPage && (
+                <div className="mt-10 flex justify-center">
+                  <Button variant="outline" onClick={() => void recipes.fetchNextPage()} loading={recipes.isFetchingNextPage}>
+                    {t('common.showMore')}
+                  </Button>
+                </div>
               )}
-            >
-              {recipes.data
-                ? recipes.data.items.map((recipe, i) => <RecipeCard key={recipe.id} recipe={recipe} priority={i < 4} />)
-                : Array.from({ length: 6 }, (_, i) => <RecipeCardSkeleton key={i} />)}
-            </div>
+            </>
           )}
         </section>
       </div>

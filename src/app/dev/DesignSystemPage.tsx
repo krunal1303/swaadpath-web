@@ -170,11 +170,11 @@ export default function DesignSystemPage() {
         <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
           {isLoading || !data
             ? Array.from({ length: 4 }, (_, i) => <RecipeCardSkeleton key={i} />)
-            : data.items.map((r) => <RecipeCard key={r.id} recipe={r} />)}
+            : data.items.map((r) => <RecipeCard key={r.slug} recipe={r} />)}
         </div>
         <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {data?.items[0] && <RecipeCard recipe={data.items[0]} variant="feature" />}
-          <div className="space-y-5">{data?.items.slice(1, 4).map((r) => <RecipeCard key={r.id} recipe={r} variant="compact" />)}</div>
+          <div className="space-y-5">{data?.items.slice(1, 4).map((r) => <RecipeCard key={r.slug} recipe={r} variant="compact" />)}</div>
           <div className="space-y-5">
             <RecipeCardSkeleton variant="compact" />
             <RecipeCardSkeleton variant="compact" />
@@ -237,8 +237,8 @@ export default function DesignSystemPage() {
             </THead>
             <TBody>
               {data?.items.slice(0, 3).map((r) => (
-                <TR key={r.id}>
-                  <TD className="font-semibold text-ink">{r.title.en}</TD>
+                <TR key={r.slug}>
+                  <TD className="font-semibold text-ink">{r.name}</TD>
                   <TD>
                     <Badge tone="success" dot>
                       Published

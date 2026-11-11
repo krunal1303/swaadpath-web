@@ -1,33 +1,55 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api, type RecipeQuery } from '@/services'
+import { useLocale } from '@/hooks/useLocale'
 
+/** Content is requested per language, so the locale is part of every key: switching language refetches. */
 export const recipeKeys = {
   all: ['recipes'] as const,
-  list: (query: RecipeQuery) => ['recipes', 'list', query] as const,
-  detail: (slug: string) => ['recipes', 'detail', slug] as const,
-  categories: ['categories'] as const,
+  list: (locale: string, query: RecipeQuery) => ['recipes', 'list', locale, query] as const,
+  detail: (locale: string, slug: string) => ['recipes', 'detail', locale, slug] as const,
+  categories: (locale: string) => ['categories', locale] as const,
+  cuisines: ['cuisines'] as const,
 }
 
 export function useRecipes(query: RecipeQuery = {}) {
+  const { locale } = useLocale()
   return useQuery({
-    queryKey: recipeKeys.list(query),
-    queryFn: () => api.recipes.list(query),
+    queryKey: recipeKeys.list(locale, query),
+    queryFn: () => api.recipes.list({ ...query, lang: locale }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Explore: pages of results with a "Show more" button. */
+export function useInfiniteRecipes(query: RecipeQuery) {
+  const { locale } = useLocale()
+  return useInfiniteQuery({
+    queryKey: [...recipeKeys.list(locale, query), 'infinite'],
+    queryFn: ({ pageParam }) => api.recipes.list({ ...query, lang: locale, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
   })
 }
 
 export function useRecipe(slug: string | undefined) {
+  const { locale } = useLocale()
   return useQuery({
-    queryKey: recipeKeys.detail(slug ?? ''),
-    queryFn: () => api.recipes.getBySlug(slug!),
+    queryKey: recipeKeys.detail(locale, slug ?? ''),
+    queryFn: () => api.recipes.getBySlug(slug ?? '', locale),
     enabled: Boolean(slug),
   })
 }
 
 export function useCategories() {
+  const { locale } = useLocale()
   return useQuery({
-    queryKey: recipeKeys.categories,
-    queryFn: () => api.recipes.listCategories(),
+    queryKey: recipeKeys.categories(locale),
+    queryFn: () => api.recipes.listCategories(locale),
     staleTime: 10 * 60_000,
   })
+}
+
+export function useCuisines() {
+  return useQuery({ queryKey: recipeKeys.cuisines, queryFn: () => api.recipes.listCuisines(), staleTime: 10 * 60_000 })
 }

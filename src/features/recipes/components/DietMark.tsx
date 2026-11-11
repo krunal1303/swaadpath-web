@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
-import type { Diet } from '@/types/domain'
+import type { DietaryType } from '@/types/domain'
+import { isVegetarian } from '../amounts'
 
-/** The familiar Indian packaging symbol: green dot for veg, brown triangle for non-veg. */
-export function DietMark({ diet, className }: { diet: Diet; className?: string }) {
+/** The familiar Indian packaging symbol: green dot for vegetarian, brown triangle for non-vegetarian and egg. */
+export function DietMark({ diet, className }: { diet: DietaryType; className?: string }) {
   const { t } = useTranslation()
-  const veg = diet === 'veg'
+  const veg = isVegetarian(diet)
   return (
     <span
       role="img"

@@ -1,18 +1,31 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import type { RecipeQuery, RecipeSort } from '@/services'
-import type { Diet, Difficulty } from '@/types/domain'
+
+export const DIETS = ['vegetarian', 'eggetarian', 'non-vegetarian', 'vegan'] as const
+export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
+export const TIMES = ['20', '30', '60'] as const
+export const SORTS = ['popular', 'quickest', 'newest', 'name'] as const
 
 export interface ExploreFilters {
   q: string
   category: string
-  diet: Diet | ''
-  difficulty: Difficulty | ''
-  time: '' | '20' | '30' | '60'
+  cuisine: string
+  diet: (typeof DIETS)[number] | ''
+  difficulty: (typeof DIFFICULTIES)[number] | ''
+  time: (typeof TIMES)[number] | ''
   sort: RecipeSort
 }
 
-const defaults: ExploreFilters = { q: '', category: '', diet: '', difficulty: '', time: '', sort: 'popular' }
+const defaults: ExploreFilters = { q: '', category: '', cuisine: '', diet: '', difficulty: '', time: '', sort: 'popular' }
+export const PAGE_SIZE = 12
+
+/** A URL value is only used if it is one the API accepts; anything else (a stale or hand-edited link) is ignored. */
+function pick<T extends string>(value: string | null, allowed: readonly T[], fallback: T | ''): T | '' {
+  return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback
+}
+
+const slug = (value: string | null) => (value !== null && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) && value.length <= 80 ? value : '')
 
 /** Explore filters live in the URL so results are shareable and survive back/forward. */
 export function useExploreFilters() {
@@ -20,12 +33,13 @@ export function useExploreFilters() {
 
   const filters = useMemo<ExploreFilters>(
     () => ({
-      q: params.get('q') ?? defaults.q,
-      category: params.get('category') ?? defaults.category,
-      diet: (params.get('diet') as ExploreFilters['diet']) ?? defaults.diet,
-      difficulty: (params.get('difficulty') as ExploreFilters['difficulty']) ?? defaults.difficulty,
-      time: (params.get('time') as ExploreFilters['time']) ?? defaults.time,
-      sort: (params.get('sort') as RecipeSort) ?? defaults.sort,
+      q: (params.get('q') ?? '').slice(0, 80),
+      category: slug(params.get('category')),
+      cuisine: slug(params.get('cuisine')),
+      diet: pick(params.get('diet'), DIETS, ''),
+      difficulty: pick(params.get('difficulty'), DIFFICULTIES, ''),
+      time: pick(params.get('time'), TIMES, ''),
+      sort: pick(params.get('sort'), SORTS, defaults.sort) || defaults.sort,
     }),
     [params],
   )
@@ -50,16 +64,18 @@ export function useExploreFilters() {
   const clear = useCallback(() => setParams(filters.q ? { q: filters.q } : {}, { replace: true }), [setParams, filters.q])
 
   /** Panel filters only (search and category are shown separately). */
-  const activeCount = [filters.diet, filters.difficulty, filters.time].filter(Boolean).length + (filters.sort !== 'popular' ? 1 : 0)
+  const activeCount = [filters.diet, filters.difficulty, filters.time, filters.cuisine].filter(Boolean).length + (filters.sort !== defaults.sort ? 1 : 0)
 
   const query: RecipeQuery = {
-    search: filters.q || undefined,
+    // The API needs at least 2 characters; a single typed letter shows everything until the next one.
+    q: filters.q.trim().length >= 2 ? filters.q.trim() : undefined,
     category: filters.category || undefined,
+    cuisine: filters.cuisine || undefined,
     diet: filters.diet || undefined,
     difficulty: filters.difficulty || undefined,
-    maxMinutes: filters.time ? Number(filters.time) : undefined,
+    maxTime: filters.time ? Number(filters.time) : undefined,
     sort: filters.sort,
-    pageSize: 60,
+    pageSize: PAGE_SIZE,
   }
 
   return { filters, update, clear, activeCount, query }

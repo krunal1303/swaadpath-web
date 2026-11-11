@@ -1,18 +1,19 @@
 import { Clock3, CookingPot, Flame, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
-import type { Recipe } from '@/types/domain'
+import type { RecipeDetail } from '@/types/domain'
 
-export function RecipeFacts({ recipe, servings, className }: { recipe: Recipe; servings: number; className?: string }) {
+export function RecipeFacts({ recipe, servings, className }: { recipe: RecipeDetail; servings: number; className?: string }) {
   const { t } = useTranslation()
   const facts = [
-    { icon: Clock3, label: t('recipe.prep'), value: t('common.minutes', { count: recipe.prepMinutes }) },
-    { icon: CookingPot, label: t('recipe.cook'), value: t('common.minutes', { count: recipe.cookMinutes }) },
+    { icon: Clock3, label: t('recipe.prep'), value: t('common.minutes', { count: recipe.preparationTime }) },
+    { icon: CookingPot, label: t('recipe.cook'), value: t('common.minutes', { count: recipe.cookingTime }) },
     { icon: Users, label: t('recipe.servings'), value: String(servings) },
-    { icon: Flame, label: t('recipe.perServing'), value: t('recipe.calories', { count: recipe.calories }) },
+    // Calories are optional in the data; never show a made-up number.
+    ...(recipe.caloriesPerServing === null ? [] : [{ icon: Flame, label: t('recipe.perServing'), value: t('recipe.calories', { count: recipe.caloriesPerServing }) }]),
   ]
   return (
-    <dl className={cn('grid grid-cols-4 divide-x divide-line rounded-card border border-line bg-surface py-3.5', className)}>
+    <dl className={cn('grid divide-x divide-line rounded-card border border-line bg-surface py-3.5', facts.length === 4 ? 'grid-cols-4' : 'grid-cols-3', className)}>
       {facts.map(({ icon: Icon, label, value }) => (
         <div key={label} className="flex flex-col items-center gap-1 px-1 text-center">
           <Icon className="size-[1.15rem] text-primary" aria-hidden="true" />

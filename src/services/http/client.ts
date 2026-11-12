@@ -63,6 +63,8 @@ export async function httpEnvelope<T>(path: string, options: RequestOptions = {}
       method: options.method ?? 'GET',
       signal: options.signal,
       credentials: 'include',
+      // Responses are per user and per moment (the API sends no-store too): never reuse one from the HTTP cache.
+      cache: 'no-store',
       headers: {
         Accept: 'application/json',
         ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),

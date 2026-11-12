@@ -142,7 +142,7 @@ function Cooking({ recipe }: { recipe: RecipeDetail }) {
       <header className="flex items-center gap-3 py-2">
         <IconButton label={t('cooking.exit')} icon={<X />} tone="surface" onClick={() => void navigate(`/recipes/${recipe.slug}`)} />
         <div className="min-w-0 flex-1">
-          <Link to={`/recipes/${recipe.slug}`} className="block truncate text-sm font-bold">
+          <Link to={`/recipes/${recipe.slug}`} className="block truncate py-1.5 text-sm font-bold">
             {recipe.name}
           </Link>
           <p className="text-xs font-medium text-muted tabular-nums">{t('cooking.stepOf', { current: step, total })}</p>
@@ -194,15 +194,15 @@ function Cooking({ recipe }: { recipe: RecipeDetail }) {
       </main>
 
       <footer className={cn('flex gap-3 border-t border-line/80 pt-4')}>
-        <Button variant="outline" size="lg" className="flex-1" onClick={() => goTo(step - 1)} disabled={step === 1} leadingIcon={<ArrowLeft className="size-5" />}>
+        <Button variant="outline" size="lg" className="min-w-0 flex-1 px-4 sm:px-7" onClick={() => goTo(step - 1)} disabled={step === 1} leadingIcon={<ArrowLeft className="size-5" />}>
           {t('cooking.previous')}
         </Button>
         {isLast ? (
-          <Button size="lg" className="flex-1" onClick={finish} loading={complete.isPending} leadingIcon={<Check className="size-5" />}>
+          <Button size="lg" className="min-w-0 flex-1 px-4 sm:px-7" onClick={finish} loading={complete.isPending} leadingIcon={<Check className="size-5" />}>
             {t('cooking.finish')}
           </Button>
         ) : (
-          <Button size="lg" className="flex-1" onClick={() => goTo(step + 1)} trailingIcon={<ArrowRight className="size-5" />}>
+          <Button size="lg" className="min-w-0 flex-1 px-4 sm:px-7" onClick={() => goTo(step + 1)} trailingIcon={<ArrowRight className="size-5" />}>
             {t('cooking.next')}
           </Button>
         )}

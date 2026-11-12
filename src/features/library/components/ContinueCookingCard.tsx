@@ -22,7 +22,7 @@ export function ContinueCookingCard({ session, className, eyebrow }: ContinueCoo
   return (
     <Link
       to={`/recipes/${recipe.slug}/cook`}
-      className={cn('group flex items-center gap-4 rounded-card border border-line bg-surface p-3 pr-4 transition-shadow hover:shadow-card', className)}
+      className={cn('group flex min-w-0 items-center gap-4 rounded-card border border-line bg-surface p-3 pr-4 transition-shadow hover:shadow-card', className)}
     >
       <RecipeImage image={recipe.image} width={240} className="size-[4.5rem] shrink-0 rounded-tile object-cover" />
       <div className="min-w-0 flex-1">

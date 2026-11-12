@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { defineConfig, devices } from '@playwright/test'
 
 /**
@@ -8,6 +9,12 @@ import { defineConfig, devices } from '@playwright/test'
  */
 const API_PORT = 18090
 const WEB_PORT = 5174
+
+// Production-routing check: the built app is served by scripts/vercel-emulator.mjs (which executes vercel.json) in front of a
+// second local API that REQUIRES the proxy secret. The secret is random per run and only ever lives in process memory.
+const ROUTING_API_PORT = 18091
+const ROUTING_WEB_PORT = 5175
+const ROUTING_SECRET = (process.env.E2E_ROUTING_SECRET ??= randomBytes(24).toString('hex'))
 
 export default defineConfig({
   testDir: 'e2e',
@@ -41,6 +48,29 @@ export default defineConfig({
         // E2E_CONTRIBUTIONS=on, starts this throw-away API with them enabled to exercise the workflow.
         CONTRIBUTIONS_ENABLED: process.env.E2E_CONTRIBUTIONS === 'on' ? 'true' : 'false',
       },
+    },
+    {
+      command: 'npx tsx --env-file-if-exists=.env src/server.ts',
+      cwd: '../swaadpath.api',
+      url: `http://localhost:${ROUTING_API_PORT}/api/v1/health`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        PORT: String(ROUTING_API_PORT),
+        APP_ORIGINS: `http://localhost:${ROUTING_WEB_PORT}`,
+        ORIGIN_SHARED_SECRET: ROUTING_SECRET,
+        REQUIRE_ORIGIN_SECRET: 'true',
+        LOG_LEVEL: 'warn',
+        NODE_ENV: 'development',
+        CONTRIBUTIONS_ENABLED: 'false',
+      },
+    },
+    {
+      command: 'npm run build && node scripts/vercel-emulator.mjs',
+      url: `http://localhost:${ROUTING_WEB_PORT}/`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: { PORT: String(ROUTING_WEB_PORT), API_ORIGIN: `http://localhost:${ROUTING_API_PORT}`, ORIGIN_SHARED_SECRET: ROUTING_SECRET },
     },
     {
       command: `npx vite --port ${WEB_PORT} --strictPort`,

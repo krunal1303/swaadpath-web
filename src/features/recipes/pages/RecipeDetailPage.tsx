@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, ChefHat, Share2, Sparkles, UtensilsCrossed } from 'lucide-react'
+import { ArrowLeft, ChefHat, Share2, UtensilsCrossed } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { PageContainer } from '@/components/layout/PageContainer'
@@ -80,7 +80,7 @@ function RecipeDetail({ recipe }: { recipe: RecipeDetail }) {
   return (
     <article className="pb-28 lg:pb-24">
       <PageContainer className="max-lg:px-0 lg:pt-8">
-        <Link to="/explore" className="mb-5 hidden items-center gap-1.5 text-sm font-medium text-muted hover:text-ink lg:inline-flex">
+        <Link to="/explore" className="mb-3 hidden min-h-9 items-center gap-1.5 text-sm font-medium text-muted hover:text-ink lg:inline-flex">
           <ArrowLeft className="size-4" />
           {t('nav.explore')}
         </Link>
@@ -169,18 +169,6 @@ function RecipeDetail({ recipe }: { recipe: RecipeDetail }) {
           <section className={tab === 'method' ? 'block' : 'hidden lg:block'}>
             <MethodSteps steps={recipe.steps} />
             <AttributionBlock recipe={recipe} />
-            <Link
-              to={`/ai?recipe=${recipe.slug}`}
-              className="mt-10 flex items-center gap-4 rounded-card border border-line bg-surface p-4 transition-shadow hover:shadow-card"
-            >
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
-                <Sparkles className="size-5" />
-              </span>
-              <span className="flex-1">
-                <span className="block text-[0.9375rem] font-bold">{t('recipe.askAi')}</span>
-                <span className="block text-sm text-muted">{t('home.assistantBody')}</span>
-              </span>
-            </Link>
           </section>
         </div>
       </PageContainer>
@@ -188,9 +176,6 @@ function RecipeDetail({ recipe }: { recipe: RecipeDetail }) {
       {/* Mobile sticky call to action */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-surface/94 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-xl gap-3">
-          <ButtonLink to={`/ai?recipe=${recipe.slug}`} variant="outline" size="lg" className="w-13 px-0" aria-label={t('recipe.askAi')}>
-            <Sparkles className="size-5 text-primary" />
-          </ButtonLink>
           <ButtonLink to={cookHref} size="lg" className="flex-1" leadingIcon={<ChefHat className="size-5" />}>
             {cookLabel}
           </ButtonLink>

@@ -15,7 +15,7 @@ export function useRecipes(query: RecipeQuery = {}) {
   const { locale } = useLocale()
   return useQuery({
     queryKey: recipeKeys.list(locale, query),
-    queryFn: () => api.recipes.list({ ...query, lang: locale }),
+    queryFn: ({ signal }) => api.recipes.list({ ...query, lang: locale }, { signal }),
     placeholderData: keepPreviousData,
   })
 }
@@ -25,7 +25,7 @@ export function useInfiniteRecipes(query: RecipeQuery) {
   const { locale } = useLocale()
   return useInfiniteQuery({
     queryKey: [...recipeKeys.list(locale, query), 'infinite'],
-    queryFn: ({ pageParam }) => api.recipes.list({ ...query, lang: locale, page: pageParam }),
+    queryFn: ({ pageParam, signal }) => api.recipes.list({ ...query, lang: locale, page: pageParam }, { signal }),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
@@ -36,7 +36,7 @@ export function useRecipe(slug: string | undefined) {
   const { locale } = useLocale()
   return useQuery({
     queryKey: recipeKeys.detail(locale, slug ?? ''),
-    queryFn: () => api.recipes.getBySlug(slug ?? '', locale),
+    queryFn: ({ signal }) => api.recipes.getBySlug(slug ?? '', locale, { signal }),
     enabled: Boolean(slug),
   })
 }

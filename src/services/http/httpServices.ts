@@ -33,8 +33,8 @@ import type { Services } from '../api/contracts'
 import { http, httpEnvelope } from './client'
 
 /** List endpoints return `data: []` plus pagination in `meta`; the UI wants `{ items, total, ... }`. */
-async function paginated<T>(path: string, query: object | undefined): Promise<Paginated<T>> {
-  const { data, meta } = await httpEnvelope<T[]>(path, { query })
+async function paginated<T>(path: string, query: object | undefined, signal?: AbortSignal): Promise<Paginated<T>> {
+  const { data, meta } = await httpEnvelope<T[]>(path, { query, ...(signal ? { signal } : {}) })
   const m = meta as Partial<Paginated<T>>
   return { items: data, page: m.page ?? 1, pageSize: m.pageSize ?? data.length, total: m.total ?? data.length, totalPages: m.totalPages ?? 1 }
 }
@@ -43,8 +43,8 @@ const slug = (value: string) => encodeURIComponent(value)
 
 export const httpServices: Services = {
   recipes: {
-    list: (query) => paginated<RecipeSummary>('/recipes', query),
-    getBySlug: (value, lang) => http<RecipeDetail>(`/recipes/${slug(value)}`, { query: { lang } }),
+    list: (query, options) => paginated<RecipeSummary>('/recipes', query, options?.signal),
+    getBySlug: (value, lang, options) => http<RecipeDetail>(`/recipes/${slug(value)}`, { query: { lang }, ...(options?.signal ? { signal: options.signal } : {}) }),
     listCategories: (lang) => http<Category[]>('/categories', { query: { lang } }),
     listCuisines: () => http<Cuisine[]>('/cuisines'),
   },
@@ -87,7 +87,7 @@ export const httpServices: Services = {
   admin: {
     dashboard: () => http<DashboardStats>('/admin/dashboard/stats'),
 
-    listRecipes: (query) => paginated<AdminRecipeRow>('/admin/recipes', query),
+    listRecipes: (query, options) => paginated<AdminRecipeRow>('/admin/recipes', query, options?.signal),
     getRecipe: (id) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}`),
     createRecipe: (content) => http<AdminRecipeDetail>('/admin/recipes', { method: 'POST', body: { content } }),
     saveRecipe: (id, input) => http<AdminRecipeDetail>(`/admin/recipes/${slug(id)}`, { method: 'PATCH', body: input }),
@@ -110,7 +110,7 @@ export const httpServices: Services = {
     updateCategory: (id, patch) => http<AdminCategory>(`/admin/categories/${slug(id)}`, { method: 'PATCH', body: patch }),
     deleteCategory: (id) => http<void>(`/admin/categories/${slug(id)}`, { method: 'DELETE' }),
 
-    listIngredients: ({ ids, ...rest }) => paginated<AdminIngredient>('/admin/ingredients', { ...rest, ...(ids === undefined ? {} : { ids: ids.join(',') }) }),
+    listIngredients: ({ ids, ...rest }, options) => paginated<AdminIngredient>('/admin/ingredients', { ...rest, ...(ids === undefined ? {} : { ids: ids.join(',') }) }, options?.signal),
     createIngredient: (input) => http<AdminIngredient>('/admin/ingredients', { method: 'POST', body: input }),
     updateIngredient: (id, patch) => http<AdminIngredient>(`/admin/ingredients/${slug(id)}`, { method: 'PATCH', body: patch }),
     deleteIngredient: (id) => http<void>(`/admin/ingredients/${slug(id)}`, { method: 'DELETE' }),

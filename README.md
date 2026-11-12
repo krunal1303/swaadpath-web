@@ -69,3 +69,18 @@ security: the API enforces the switch, the roles and ownership on every call.
 - The admin screens are English-only (a staff tool); the cook-facing app stays English and Hindi.
 - Old `/review/contributions` addresses redirect to `/admin/contributions`.
 - `e2e/admin.spec.ts` creates throw-away `e2e-m7-*` accounts and recipes in the **local** database only, and archives the recipe it publishes.
+
+## Production on Vercel Hobby (prepared, not deployed)
+
+`vercel.json` is the production routing. In order: `/api/*` is proxied to the Render API with the proxy secret added as the `x-origin-secret` request header (the proxy **overwrites** any value the browser sends); non-API responses get basic security headers (`nosniff`, `X-Frame-Options: DENY`, referrer and permissions policies); real files in `dist` are served as they are; everything else falls back to `index.html`, so deep links and refreshes work. The API sends `Cache-Control: no-store` on every response, so nothing under `/api` is cached. Cookies are set by the API and pass through the proxy unchanged (`__Host-sp_session` in production).
+
+Set these in the Vercel project (**names only; never commit values**), for Production:
+
+| Variable | What it is |
+|---|---|
+| `API_ORIGIN` | The Render service origin, e.g. `https://<service>.onrender.com` (no trailing slash). Used only by the routing, never in the browser bundle |
+| `ORIGIN_SHARED_SECRET` | The same value as the API's `ORIGIN_SHARED_SECRET` (at least 32 characters). Used only by the routing; mark it Sensitive |
+
+The API's `APP_ORIGINS` must contain the exact production site origin (CSRF check). No `VITE_*` variable is needed: the client always calls its own origin under `/api/v1`.
+
+`npm run test:e2e` includes `e2e/production-routing.spec.ts`: `scripts/vercel-emulator.mjs` reads `vercel.json` and serves the built `dist` in front of a local API that requires the secret. That proves the routing, that the secret is absent from the bundle and cannot be supplied by a client, and that cookies work through a proxy. It is **not** Vercel: the first real deployment (M9) still has to be verified.

@@ -52,7 +52,7 @@ export function RecipeCard({ recipe, variant = 'grid', className, priority }: Re
 
   if (variant === 'compact') {
     return (
-      <Link to={href} className={cn('group flex items-center gap-4 rounded-tile p-2 -m-2 transition-colors hover:bg-surface', className)}>
+      <Link to={href} className={cn('group flex min-w-0 items-center gap-4 rounded-tile p-2 -m-2 transition-colors hover:bg-surface', className)}>
         <div className="relative size-20 shrink-0 overflow-hidden rounded-tile bg-sand">
           <RecipeImage image={recipe.image} width={300} loading={loading} className="size-full object-cover" />
         </div>

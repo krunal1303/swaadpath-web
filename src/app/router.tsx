@@ -68,7 +68,6 @@ const clientRoutes: RouteObject = {
       handle: { hideTabBar: true } satisfies ClientRouteHandle,
       lazy: page(() => import('@/features/recipes/pages/RecipeDetailPage')),
     },
-    { path: 'ai', handle: { hideTabBar: true } satisfies ClientRouteHandle, lazy: page(() => import('./PlaceholderPage')) },
     { path: 'my-cooking', lazy: protectedPage(() => import('@/features/library/pages/MyCookingPage')) },
     { path: 'favorites', lazy: protectedPage(() => import('@/features/library/pages/FavoritesPage')) },
     { path: 'profile', lazy: page(() => import('@/features/profile/ProfilePage')) },
@@ -89,6 +88,4 @@ export const appRoutes: RouteObject[] = [
   { path: '/recipes/:slug/cook', errorElement: <RouteError />, lazy: protectedPage(() => import('@/features/cooking/CookPage')) },
   { path: '/login', lazy: page(() => import('@/features/auth/pages/LoginPage')) },
   { path: '/register', lazy: page(() => import('@/features/auth/pages/RegisterPage')) },
-  // Removed in M8 (password recovery is not part of the MVP).
-  { path: '/forgot-password', lazy: page(() => import('./PlaceholderPage')) },
 ]

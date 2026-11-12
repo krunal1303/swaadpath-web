@@ -36,7 +36,7 @@ export function AdminLayout() {
         </nav>
         <div className="hidden border-t border-line px-5 py-4 text-sm md:block">
           <p className="truncate font-semibold">{user?.name}</p>
-          <Link to="/" className="mt-1 inline-block text-primary hover:text-primary-dark">
+          <Link to="/" className="mt-1 inline-flex min-h-9 items-center text-primary hover:text-primary-dark">
             Back to SwaadPath
           </Link>
         </div>

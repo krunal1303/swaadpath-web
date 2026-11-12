@@ -16,7 +16,7 @@ export function RecipeMeta({ recipe, className, inverse, compact }: RecipeMetaPr
   const { t } = useTranslation()
   const dot = cn('size-0.5 rounded-full', inverse ? 'bg-white/60' : 'bg-subtle')
   return (
-    <div className={cn('flex items-center gap-2 text-[0.8125rem] whitespace-nowrap', inverse ? 'text-white/85' : 'text-muted', className)}>
+    <div className={cn('flex max-w-full items-center gap-2 overflow-hidden text-[0.8125rem] whitespace-nowrap', inverse ? 'text-white/85' : 'text-muted', className)}>
       <span className="inline-flex items-center gap-1">
         <Clock3 className="size-3.5" aria-hidden="true" />
         {t('common.minutes', { count: recipe.totalTime })}

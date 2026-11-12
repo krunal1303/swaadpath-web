@@ -1,4 +1,3 @@
-import { Sparkles } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Logo } from '@/components/brand/Logo'
@@ -33,9 +32,6 @@ export function TopNav() {
             </NavLink>
           ))}
         </nav>
-        <ButtonLink to="/ai" variant="secondary" size="sm" leadingIcon={<Sparkles className="size-4" />}>
-          {t('nav.assistant')}
-        </ButtonLink>
         {user ? (
           <Link to="/profile" aria-label={t('nav.profile')} className="rounded-full ring-offset-2 ring-offset-canvas hover:ring-2 hover:ring-line-strong">
             <Avatar name={user.name} className="size-9" />

@@ -8,14 +8,13 @@ import { ContinueCookingCard } from '@/features/library/components/ContinueCooki
 import { useCookingSessions } from '@/features/library/api'
 import { useRecipes } from '@/features/recipes/api'
 import { RecipeCard, RecipeCardSkeleton } from '@/features/recipes/components/RecipeCard'
-import { AssistantPromo } from './components/AssistantPromo'
 import { CategoryRail } from './components/CategoryRail'
 import { HomeHero } from './components/HomeHero'
 
 function SeeAll({ to }: { to: string }) {
   const { t } = useTranslation()
   return (
-    <Link to={to} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-primary-dark">
+    <Link to={to} className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-primary hover:text-primary-dark">
       {t('common.seeAll')}
       <ArrowRight className="size-4" />
     </Link>
@@ -63,8 +62,6 @@ export default function HomePage() {
           </div>
         )}
       </section>
-
-      <AssistantPromo />
 
       <section>
         <SectionHeader title={t('home.quickTitle')} action={<SeeAll to="/explore?time=20&sort=quickest" />} />

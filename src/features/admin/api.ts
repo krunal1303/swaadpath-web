@@ -46,7 +46,7 @@ type RecipeListQuery = Parameters<typeof api.admin.listRecipes>[0]
 
 export function useAdminRecipes(query: RecipeListQuery) {
   const enabled = useEnabled()
-  return useQuery({ queryKey: adminKeys.recipeList(query), queryFn: () => api.admin.listRecipes(query), enabled, placeholderData: keepPreviousData, ...staleShort })
+  return useQuery({ queryKey: adminKeys.recipeList(query), queryFn: ({ signal }) => api.admin.listRecipes(query, { signal }), enabled, placeholderData: keepPreviousData, ...staleShort })
 }
 
 export function useAdminRecipe(id: string | undefined) {
@@ -174,7 +174,7 @@ type IngredientListQuery = Parameters<typeof api.admin.listIngredients>[0]
 
 export function useAdminIngredients(query: IngredientListQuery, enabled = true) {
   const signedIn = useEnabled()
-  return useQuery({ queryKey: adminKeys.ingredientList(query), queryFn: () => api.admin.listIngredients(query), enabled: signedIn && enabled, placeholderData: keepPreviousData, ...staleShort })
+  return useQuery({ queryKey: adminKeys.ingredientList(query), queryFn: ({ signal }) => api.admin.listIngredients(query, { signal }), enabled: signedIn && enabled, placeholderData: keepPreviousData, ...staleShort })
 }
 
 export function useIngredientMutations() {

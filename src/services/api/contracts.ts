@@ -1,6 +1,5 @@
 /**
  * Service contracts. UI code depends only on these interfaces, which mirror the backend's `/api/v1` public API.
- * (The AI assistant and admin contracts that used to live here were mock-only; they return with their milestones.)
  */
 import type {
   AcceptInput,
@@ -53,6 +52,11 @@ import type {
   User,
 } from '@/types/domain'
 
+/** Lets a caller cancel a request that is no longer wanted (a superseded search, a closed picker). */
+export interface CallOptions {
+  signal?: AbortSignal | undefined
+}
+
 export type RecipeSort = 'newest' | 'quickest' | 'popular' | 'name'
 
 export interface RecipeQuery {
@@ -76,8 +80,8 @@ export interface RecipeQuery {
 }
 
 export interface RecipesApi {
-  list(query?: RecipeQuery): Promise<Paginated<RecipeSummary>>
-  getBySlug(slug: string, lang: Locale): Promise<RecipeDetail>
+  list(query?: RecipeQuery, options?: CallOptions): Promise<Paginated<RecipeSummary>>
+  getBySlug(slug: string, lang: Locale, options?: CallOptions): Promise<RecipeDetail>
   listCategories(lang: Locale): Promise<Category[]>
   listCuisines(): Promise<Cuisine[]>
 }
@@ -150,7 +154,7 @@ export interface ReviewApi {
 export interface AdminApi {
   dashboard(): Promise<DashboardStats>
 
-  listRecipes(query: { q?: string; state?: AdminRecipeState; category?: string; cuisine?: string; community?: boolean; sort?: 'updated' | 'title' | 'created'; page?: number; pageSize?: number }): Promise<Paginated<AdminRecipeRow>>
+  listRecipes(query: { q?: string; state?: AdminRecipeState; category?: string; cuisine?: string; community?: boolean; sort?: 'updated' | 'title' | 'created'; page?: number; pageSize?: number }, options?: CallOptions): Promise<Paginated<AdminRecipeRow>>
   getRecipe(id: string): Promise<AdminRecipeDetail>
   createRecipe(content: RecipeDraftContent): Promise<AdminRecipeDetail>
   saveRecipe(id: string, input: { content: RecipeDraftContent; revision?: number; attributionChangeReason?: string }): Promise<AdminRecipeDetail>
@@ -182,7 +186,7 @@ export interface AdminApi {
   /** ADMIN only; refused while recipes or sub-categories use it. */
   deleteCategory(id: string): Promise<void>
 
-  listIngredients(query: { q?: string; category?: string; active?: boolean; missing?: 'hi'; ids?: string[]; page?: number; pageSize?: number }): Promise<Paginated<AdminIngredient>>
+  listIngredients(query: { q?: string; category?: string; active?: boolean; missing?: 'hi'; ids?: string[]; page?: number; pageSize?: number }, options?: CallOptions): Promise<Paginated<AdminIngredient>>
   createIngredient(input: IngredientInput): Promise<AdminIngredient>
   updateIngredient(id: string, patch: IngredientPatch): Promise<AdminIngredient>
   /** ADMIN only; refused while recipes or drafts use it (deactivate instead). */

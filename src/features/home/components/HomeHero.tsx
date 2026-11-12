@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Sparkles } from 'lucide-react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { LogoMark } from '@/components/brand/Logo'
 import { SearchField } from '@/components/ui'
@@ -32,15 +31,8 @@ export function HomeHero({ children }: { children?: ReactNode }) {
     <section className="relative pt-5 md:grid md:grid-cols-[1.1fr_1fr] md:items-center md:gap-12 md:pt-12 lg:gap-16">
       <div>
         {/* Mobile-only brand row; desktop shows the top nav instead. */}
-        <div className="mb-6 flex items-center justify-between md:hidden">
+        <div className="mb-6 flex items-center md:hidden">
           <LogoMark className="size-9" />
-          <Link
-            to="/ai"
-            aria-label={t('nav.assistant')}
-            className="flex size-10 items-center justify-center rounded-full border border-line bg-surface text-primary shadow-card"
-          >
-            <Sparkles className="size-[1.1rem]" />
-          </Link>
         </div>
 
         <p className="text-[0.9375rem] font-medium text-muted">

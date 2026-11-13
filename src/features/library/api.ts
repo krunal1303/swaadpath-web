@@ -49,7 +49,7 @@ export function useSignInRedirect() {
  */
 export function useToggleFavorite() {
   const queryClient = useQueryClient()
-  const { user } = useSession()
+  const { user, isLoading: sessionLoading } = useSession()
   const signIn = useSignInRedirect()
   const toast = useToast()
   const { t } = useTranslation()
@@ -74,6 +74,9 @@ export function useToggleFavorite() {
 
   return {
     toggle: (slug: string, currentlySaved: boolean) => {
+      // While the session is still being resolved we do not know yet whether this is a guest: ignore the tap (do not send a signed-in
+      // user to the sign-in page). Once it is known, the next tap works.
+      if (sessionLoading) return
       if (!user) return signIn()
       mutation.mutate({ slug, save: !currentlySaved })
     },

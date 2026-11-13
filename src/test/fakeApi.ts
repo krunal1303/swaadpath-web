@@ -45,6 +45,8 @@ export interface FakeApi {
   /** Make the next request whose path starts with `path` fail with this status/code. */
   failNext: (path: string, status: number, code?: string) => void
   callsTo: (method: string, path: RegExp | string) => Call[]
+  /** Keep `GET /auth/me` pending (the session is still loading) until the returned function is called. */
+  holdSession: () => () => void
 }
 
 const envelope = (data: unknown, meta?: object, status = 200) =>
@@ -67,6 +69,7 @@ export function installFakeApi(
   } = {},
 ): FakeApi {
   const failures: { path: string; status: number; code: string }[] = []
+  let sessionGate: Promise<void> | null = null
   const state: FakeApi = {
     admin: { ...emptyAdmin(), ...(initial.admin ?? {}) },
     contributionsEnabled: initial.contributions?.enabled ?? false,
@@ -79,6 +82,16 @@ export function installFakeApi(
     favorites: [...(initial.favorites ?? [])],
     sessions: new Map(Object.entries(initial.sessions ?? {}).map(([slug, row]) => [slug, { step: 1, servings: null, status: 'IN_PROGRESS', times: 0, completedAt: null, ...row }])),
     failNext: (path, status, code = 'INTERNAL_ERROR') => void failures.push({ path, status, code }),
+    holdSession: () => {
+      let release = () => {}
+      sessionGate = new Promise<void>((resolve) => {
+        release = () => {
+          sessionGate = null
+          resolve()
+        }
+      })
+      return release
+    },
     callsTo: (method, path) => state.calls.filter((call) => call.method === method && (typeof path === 'string' ? call.path === path : path.test(call.path))),
   }
 
@@ -161,6 +174,7 @@ export function installFakeApi(
       const [f] = failures.splice(index, 1)
       return Promise.resolve(failure(f?.status ?? 500, f?.code ?? 'INTERNAL_ERROR', 'Injected failure'))
     }
+    if (method === 'GET' && url.pathname === '/api/v1/auth/me' && sessionGate !== null) return sessionGate.then(() => route(method, url, body))
     return Promise.resolve(route(method, url, body))
   }
 

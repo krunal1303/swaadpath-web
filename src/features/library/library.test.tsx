@@ -46,6 +46,25 @@ describe('guests', () => {
   })
 })
 
+describe('signed-in users while the session is still loading', () => {
+  it('are not treated as guests: tapping a heart before /auth/me answers neither redirects to sign-in nor sends a request, and works once the session is known', async () => {
+    // Regression (M10 Part A): a signed-in user who tapped Save in the first moments after a page load was sent to /login,
+    // because "session still loading" looked like "guest". Found as an intermittent Firefox e2e failure under load.
+    const api = installFakeApi({ user, recipes: [dal], categories: [category] })
+    const release = api.holdSession()
+    const view = renderApp('/explore')
+    await screen.findByRole('heading', { name: 'Dal Tadka' })
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(view.location()).toBe('/explore')
+    expect(api.callsTo('PUT', /favorites/)).toHaveLength(0)
+    await act(async () => release())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.callsTo('PUT', '/api/v1/me/favorites/dal-tadka')).toHaveLength(1))
+    expect(view.location()).toBe('/explore')
+  })
+})
+
 describe('favorites', () => {
   it('shows an empty state with a way to browse', async () => {
     installFakeApi({ user, recipes: [dal] })

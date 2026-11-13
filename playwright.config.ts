@@ -8,7 +8,7 @@ import { defineConfig, devices } from '@playwright/test'
  * Local only: nothing here touches Neon, Render or Vercel.
  */
 const API_PORT = 18090
-const WEB_PORT = 5174
+const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5174)
 
 // Production-routing check: the built app is served by scripts/vercel-emulator.mjs (which executes vercel.json) in front of a
 // second local API that REQUIRES the proxy secret. The secret is random per run and only ever lives in process memory.

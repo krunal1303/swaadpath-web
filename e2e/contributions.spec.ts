@@ -11,7 +11,7 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from '@
  *    line (`E2E_CONTRIBUTIONS=on npx playwright test contributions`); no committed configuration turns it on.
  */
 
-const ORIGIN = 'http://localhost:5174'
+const ORIGIN = `http://localhost:${process.env.E2E_WEB_PORT ?? 5174}`
 const password = 'an e2e passphrase 2026'
 const flagOn = process.env.E2E_CONTRIBUTIONS === 'on'
 

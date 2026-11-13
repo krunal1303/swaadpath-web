@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Logo } from '@/components/brand/Logo'
 import { Badge, Button, Modal, Textarea, type BadgeTone } from '@/components/ui'
+import { MAIN_CONTENT_ID, SkipLink } from '@/components/ui/SkipLink'
 import { useSession } from '@/features/auth/api'
 import { cn } from '@/lib/cn'
 import type { QualityStatus, RecipeStatus, RecipeVersionState } from '@/types/domain'
@@ -16,6 +17,7 @@ export function AdminLayout() {
   const entries = ADMIN_NAV.filter((entry) => user !== null && entry.roles.includes(user.role))
   return (
     <div className="min-h-dvh bg-canvas md:flex">
+      <SkipLink label="Skip to main content" />
       <aside className="border-b border-line bg-surface md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-3 px-4 py-3 md:block md:px-5 md:pt-6">
           <Logo to="/admin" />
@@ -41,7 +43,7 @@ export function AdminLayout() {
           </Link>
         </div>
       </aside>
-      <main key={location.pathname.split('/').slice(0, 3).join('/')} className="min-w-0 flex-1">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} key={location.pathname.split('/').slice(0, 3).join('/')} className="min-w-0 flex-1 outline-none">
         <Outlet />
       </main>
     </div>

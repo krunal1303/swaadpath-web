@@ -8,6 +8,7 @@ const hi: TranslationResource = {
   nav: {
     home: 'होम',
     explore: 'खोजें',
+    skipToContent: 'मुख्य सामग्री पर जाएँ',
     myCooking: 'मेरी कुकिंग',
     favorites: 'पसंदीदा',
     profile: 'प्रोफ़ाइल',

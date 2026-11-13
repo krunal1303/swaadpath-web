@@ -8,7 +8,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
  * things smaller than the WCAG 2.2 minimum (24 CSS px; inline text links are exempt). Local data only (`e2e-m8-*`).
  */
 
-const ORIGIN = 'http://localhost:5174'
+const ORIGIN = `http://localhost:${process.env.E2E_WEB_PORT ?? 5174}`
 const password = 'an e2e passphrase 2026'
 const SIZES = [
   { name: 'narrow phone', width: 320, height: 640 },
@@ -60,6 +60,7 @@ async function inspect(page: Page) {
     document.querySelectorAll('a[href], button, [role="button"], [role="tab"], select, input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea').forEach((el) => {
       const cs = getComputedStyle(el)
       if (cs.visibility === 'hidden' || cs.display === 'none' || (el as HTMLElement).offsetParent === null && cs.position !== 'fixed') return
+      if (el.matches('a[href="#main-content"]')) return // skip link: 1px until focused, by design
       if (el.closest('[hidden], [inert]') || el.closest('dialog:not([open])')) return
       if (el.tagName === 'A' && cs.display === 'inline') return
       const r = el.getBoundingClientRect()

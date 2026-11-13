@@ -8,7 +8,7 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from '@
  * Uses throw-away `e2e-m7-*` accounts and content in the LOCAL `swaadpath_dev` database only. Contributions stay off.
  */
 
-const ORIGIN = 'http://localhost:5174'
+const ORIGIN = `http://localhost:${process.env.E2E_WEB_PORT ?? 5174}`
 const password = 'an e2e passphrase 2026'
 
 async function register(request: APIRequestContext, name: string, email: string) {

@@ -29,18 +29,18 @@ import { RecipeCard, RecipeCardSkeleton } from '@/features/recipes/components/Re
 import { useLocale } from '@/hooks/useLocale'
 
 const swatches = [
-  ['primary', '#C96B42'],
-  ['primary-dark', '#A94F2D'],
+  ['primary', '#B4532F'],
+  ['primary-dark', '#9A4526'],
   ['primary-soft', '#F7E9E1'],
   ['canvas', '#FAF8F4'],
   ['surface', '#FFFFFF'],
   ['sand', '#F3EFE8'],
   ['ink', '#252525'],
-  ['muted', '#77736D'],
+  ['muted', '#6B6761'],
   ['line', '#EAE5DC'],
-  ['success', '#3D8965'],
-  ['warning', '#B7791F'],
-  ['danger', '#B4443A'],
+  ['success', '#2F7452'],
+  ['warning', '#8A5A12'],
+  ['danger', '#AB3F35'],
 ] as const
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

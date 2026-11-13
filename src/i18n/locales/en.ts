@@ -6,6 +6,7 @@ const en = {
   nav: {
     home: 'Home',
     explore: 'Explore',
+    skipToContent: 'Skip to main content',
     myCooking: 'My Cooking',
     favorites: 'Favorites',
     profile: 'Profile',

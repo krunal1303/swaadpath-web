@@ -33,8 +33,9 @@ export function TopNav() {
           ))}
         </nav>
         {user ? (
-          <Link to="/profile" aria-label={t('nav.profile')} className="rounded-full ring-offset-2 ring-offset-canvas hover:ring-2 hover:ring-line-strong">
+          <Link to="/profile" className="rounded-full ring-offset-2 ring-offset-canvas hover:ring-2 hover:ring-line-strong">
             <Avatar name={user.name} className="size-9" />
+            <span className="sr-only">{t('nav.profile')}</span>
           </Link>
         ) : (
           <ButtonLink to="/login" variant="outline" size="sm">

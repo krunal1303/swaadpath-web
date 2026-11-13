@@ -48,12 +48,42 @@ test.describe('vercel.json, executed locally', () => {
     expect(missing.headers()['content-type']).toContain('application/json')
   })
 
+  test('the Content-Security-Policy does not break any main screen (no violations reported by the browser)', async ({ page, request }) => {
+    const slug = ((await (await request.get(`${SITE}/api/v1/recipes?pageSize=1`)).json()).data[0] as { slug: string }).slug
+    const violations: string[] = []
+    page.on('console', (msg) => {
+      if (/content security policy/i.test(msg.text())) violations.push(msg.text())
+    })
+    await page.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', (e) => console.error(`Content Security Policy violation: ${e.violatedDirective} ${e.blockedURI}`))
+    })
+    for (const path of ['/', '/explore', '/explore?q=dal', `/recipes/${slug}`, `/recipes/${slug}/cook`, '/login', '/register', '/admin', '/contribute', '/no-such-page']) {
+      await page.goto(`${SITE}${path}`)
+      await page.waitForLoadState('networkidle')
+      await expect(page.locator('#root')).not.toBeEmpty()
+    }
+    // None of the real screens may trigger a violation (Google Fonts and Unsplash photos are allowed explicitly).
+    expect(violations, violations.join(String.fromCharCode(10))).toEqual([])
+    // And an inline script injected into the page (what a stored-XSS payload would try) must NOT run.
+    await page.evaluate(() => {
+      const el = document.createElement('script')
+      el.textContent = 'window.__cspProbe = true'
+      document.body.appendChild(el)
+    })
+    expect(await page.evaluate(() => (window as unknown as { __cspProbe?: boolean }).__cspProbe)).toBeUndefined()
+  })
+
   test('deep links and refreshes work, unknown and removed pages show the app’s not-found page, headers are set', async ({ page, request }) => {
     const slug = ((await (await request.get(`${SITE}/api/v1/recipes?pageSize=1`)).json()).data[0] as { slug: string }).slug
     const index = await request.get(`${SITE}/`)
     expect(index.headers()['x-content-type-options']).toBe('nosniff')
     expect(index.headers()['x-frame-options']).toBe('DENY')
     expect(index.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin')
+    const csp = index.headers()['content-security-policy'] ?? ''
+    for (const directive of ["default-src 'self'", "script-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'self'", "connect-src 'self'"]) expect(csp, `CSP lacks ${directive}`).toContain(directive)
+    expect(csp).not.toMatch(/script-src[^;]*('unsafe-inline'|'unsafe-eval'|\*)/)
+    // The API keeps its own headers and is not given the page policy.
+    expect((await request.get(`${SITE}/api/v1/recipes?pageSize=1`)).headers()['content-security-policy']).toContain("default-src 'none'")
 
     await page.goto(`${SITE}/recipes/${slug}`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

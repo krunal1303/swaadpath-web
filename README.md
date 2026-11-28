@@ -81,6 +81,8 @@ Set these in the Vercel project (**names only; never commit values**), for Produ
 | `API_ORIGIN` | The Render service origin, e.g. `https://<service>.onrender.com` (no trailing slash). Used only by the routing, never in the browser bundle |
 | `ORIGIN_SHARED_SECRET` | The same value as the API's `ORIGIN_SHARED_SECRET` (at least 32 characters). Used only by the routing; mark it Sensitive |
 
+`vercel.json` references them as `$API_ORIGIN` and `$ORIGIN_SHARED_SECRET` (not `${...}`) with an `env` list; Vercel substitutes them at request time, so the secret is never in the build output. `scripts/check-vercel-env.mjs` stops a Production build if either is missing or malformed.
+
 The API's `APP_ORIGINS` must contain the exact production site origin (CSRF check). No `VITE_*` variable is needed: the client always calls its own origin under `/api/v1`.
 
 `npm run test:e2e` includes `e2e/production-routing.spec.ts`: `scripts/vercel-emulator.mjs` reads `vercel.json` and serves the built `dist` in front of a local API that requires the secret. That proves the routing, that the secret is absent from the bundle and cannot be supplied by a client, and that cookies work through a proxy. It is **not** Vercel: the first real deployment (M9) still has to be verified.

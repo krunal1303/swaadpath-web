@@ -20,7 +20,7 @@ for (const name of ['API_ORIGIN', 'ORIGIN_SHARED_SECRET']) {
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain' }
 const HOP = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer'])
-const expand = (text) => text.replace(/\$\{(\w+)\}/g, (_, name) => process.env[name] ?? '')
+const expand = (text) => text.replace(/\$([A-Z_][A-Z0-9_]*)/g, (_, name) => process.env[name] ?? '')
 
 function serveFile(res, file, pending) {
   res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', ...pending })

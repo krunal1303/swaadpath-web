@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/ui'
 import { ContinueCookingCard } from '@/features/library/components/ContinueCookingCard'
 import { useCookingSessions } from '@/features/library/api'
 import { useRecipes } from '@/features/recipes/api'
+import { GYM_CATEGORY } from '@/features/gym/constants'
 import { RecipeCard, RecipeCardSkeleton } from '@/features/recipes/components/RecipeCard'
 import { CategoryRail } from './components/CategoryRail'
 import { HomeHero } from './components/HomeHero'
@@ -26,6 +27,8 @@ export default function HomePage() {
   const featured = useRecipes({ featured: true, sort: 'newest', pageSize: 6 })
   const popular = useRecipes({ sort: 'popular', difficulty: 'easy', pageSize: 8 })
   const quick = useRecipes({ sort: 'quickest', maxTime: 20, pageSize: 4 })
+  // Gym & Fitness: shown only when the catalogue has gym recipes, so a catalogue without them looks exactly as before.
+  const gym = useRecipes({ category: GYM_CATEGORY, sort: 'newest', pageSize: 4 })
   const inProgress = useCookingSessions('in_progress')
   const resume = inProgress.data?.items[0]
 
@@ -62,6 +65,18 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+      {gym.data && gym.data.items.length > 0 && (
+        <section>
+          <SectionHeader title={t('gym.homeTitle')} action={<SeeAll to="/gym" />} />
+          <p className="-mt-2 mb-4 text-sm text-muted">{t('home.gymBody')}</p>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-4 md:gap-x-6 md:gap-y-10">
+            {gym.data.items.slice(0, 4).map((recipe) => (
+              <RecipeCard key={recipe.slug} recipe={recipe} showNutrition />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <SectionHeader title={t('home.quickTitle')} action={<SeeAll to="/explore?time=20&sort=quickest" />} />

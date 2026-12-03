@@ -186,7 +186,7 @@ export interface AdminApi {
   /** ADMIN only; refused while recipes or sub-categories use it. */
   deleteCategory(id: string): Promise<void>
 
-  listIngredients(query: { q?: string; category?: string; active?: boolean; missing?: 'hi'; ids?: string[]; page?: number; pageSize?: number }, options?: CallOptions): Promise<Paginated<AdminIngredient>>
+  listIngredients(query: { q?: string; category?: string; active?: boolean; missing?: 'hi' | 'nutrition'; ids?: string[]; page?: number; pageSize?: number }, options?: CallOptions): Promise<Paginated<AdminIngredient>>
   createIngredient(input: IngredientInput): Promise<AdminIngredient>
   updateIngredient(id: string, patch: IngredientPatch): Promise<AdminIngredient>
   /** ADMIN only; refused while recipes or drafts use it (deactivate instead). */

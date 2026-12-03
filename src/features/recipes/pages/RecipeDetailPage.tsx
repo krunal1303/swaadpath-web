@@ -15,6 +15,7 @@ import { RecipeImage } from '../components/RecipeImage'
 import { AttributionBlock } from '../components/detail/AttributionBlock'
 import { IngredientList } from '../components/detail/IngredientList'
 import { MethodSteps } from '../components/detail/MethodSteps'
+import { NutritionPanel } from '../components/NutritionPanel'
 import { RecipeFacts } from '../components/detail/RecipeFacts'
 
 function useShare() {
@@ -123,6 +124,9 @@ function RecipeDetail({ recipe }: { recipe: RecipeDetail }) {
             </div>
 
             <RecipeFacts recipe={recipe} servings={servings} className="mt-6" />
+
+            {/* Only recipes whose ingredients all have nutrition data get an estimate; the others look exactly as before. */}
+            {recipe.nutrition && <NutritionPanel nutrition={recipe.nutrition} className="mt-4" />}
 
             <div className="mt-6 hidden items-center gap-3 lg:flex">
               <ButtonLink to={cookHref} size="lg" leadingIcon={<ChefHat className="size-5" />}>

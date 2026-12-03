@@ -213,7 +213,19 @@ export function installFakeApi(
       let items = state.recipes
       const search = q.get('q')?.toLowerCase()
       if (search) items = items.filter((r) => r.name.toLowerCase().includes(search))
-      if (q.get('category')) items = items.filter((r) => r.category.slug === q.get('category'))
+      if (q.get('category')) {
+        // Like the API: a category includes its sub-categories.
+        const scope = new Set([q.get('category') as string])
+        for (let grew = true; grew; ) {
+          grew = false
+          for (const c of state.categories) if (c.parentSlug !== null && scope.has(c.parentSlug) && !scope.has(c.slug)) {
+            scope.add(c.slug)
+            grew = true
+          }
+        }
+        items = items.filter((r) => scope.has(r.category.slug))
+      }
+      if (q.get('diet')) items = items.filter((r) => r.dietaryType === q.get('diet')?.toUpperCase().replaceAll('-', '_'))
       if (q.get('featured') === 'true') items = items.filter((r) => r.isFeatured)
       if (q.get('difficulty')) items = items.filter((r) => r.difficulty === q.get('difficulty')?.toUpperCase())
       const { slice, meta } = page(items.map(summaryOf), q)

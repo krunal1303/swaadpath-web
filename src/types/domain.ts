@@ -37,6 +37,20 @@ export interface Cuisine {
   recipeCount: number
 }
 
+/**
+ * Estimated by the API from the ingredient lines (never typed in by hand). Present only when every counted ingredient has
+ * nutrition data: a missing estimate is `null`, never a partial or invented one.
+ */
+export interface RecipeNutrition {
+  /** For one serving of the recipe as written. */
+  perServing: { calories: number; proteinG: number; carbsG: number; fatG: number; weightG: number }
+  /** For 100 g of the prepared dish. */
+  per100g: { calories: number; proteinG: number; carbsG: number; fatG: number }
+  /** Share of the macro energy; always adds up to 100. */
+  macroSplit: { proteinPercent: number; carbsPercent: number; fatPercent: number }
+  highProtein: boolean
+}
+
 export interface RecipeSummary {
   slug: string
   name: string
@@ -51,6 +65,7 @@ export interface RecipeSummary {
   totalTime: number
   servings: number
   caloriesPerServing: number | null
+  nutrition: RecipeNutrition | null
   allergens: string[]
   isFeatured: boolean
   cookedCount: number
@@ -497,6 +512,17 @@ export type CategoryPatch = Partial<Omit<CategoryInput, 'translations'>> & { tra
 export type IngredientCategory = 'VEGETABLE' | 'FRUIT' | 'SPICE' | 'HERB' | 'DAIRY' | 'GRAIN' | 'PULSE' | 'PROTEIN' | 'OIL' | 'OTHER'
 export type Allergen = 'GLUTEN' | 'MILK' | 'EGGS' | 'FISH' | 'CRUSTACEANS' | 'PEANUTS' | 'TREE_NUTS' | 'SOY' | 'SESAME' | 'MUSTARD' | 'SULPHITES'
 
+/** Reference values per 100 g for an ingredient; `gramsPerMl` and `gramsPerUnit` convert volumes and counts to grams. */
+export type CountUnit = 'PIECE' | 'CLOVE' | 'INCH' | 'SPRIG' | 'BUNCH'
+export interface IngredientNutrition {
+  caloriesPer100g: number
+  proteinPer100g: number
+  carbsPer100g: number
+  fatPer100g: number
+  gramsPerMl?: number | null
+  gramsPerUnit?: Partial<Record<CountUnit, number>> | null
+}
+
 export interface AdminIngredient {
   id: string
   slug: string
@@ -507,6 +533,8 @@ export interface AdminIngredient {
   isActive: boolean
   translations: { en: AdminTranslationText | null; hi: AdminTranslationText | null }
   usedByRecipes: number
+  /** Null = no nutrition data (recipes using this ingredient then show no nutrition estimate). */
+  nutrition: IngredientNutrition | null
 }
 
 export interface IngredientInput {
@@ -516,6 +544,8 @@ export interface IngredientInput {
   category: IngredientCategory
   allergens?: Allergen[]
   isActive?: boolean
+  /** Omit or null = no nutrition data. On a patch: an object replaces all nutrition values, null clears them, omitted leaves them. */
+  nutrition?: IngredientNutrition | null
   translations: { en: { name: string; description?: string }; hi?: { name: string; description?: string } }
 }
 

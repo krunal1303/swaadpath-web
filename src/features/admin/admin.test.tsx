@@ -638,6 +638,121 @@ describe('ingredients', () => {
     expect(posts(api, /ingredients$/).at(-1)?.body).toMatchObject({ slug: 'cumin', category: 'SPICE', allergens: ['MUSTARD'], translations: { en: { name: 'Cumin' } } })
   })
 
+  describe('nutrition per 100 g', () => {
+    const fill = async (dialog: HTMLElement, values: Record<string, string>) => {
+      for (const [label, value] of Object.entries(values)) {
+        const field = within(dialog).getByLabelText(label)
+        await userEvent.clear(field)
+        if (value !== '') await userEvent.type(field, value)
+      }
+    }
+    const chicken = { caloriesPer100g: 120, proteinPer100g: 22.5, carbsPer100g: 0, fatPer100g: 2.6, gramsPerMl: null, gramsPerUnit: { PIECE: 150 } }
+
+    it('creates an ingredient with its nutrition values and weights', async () => {
+      const api = setup(editorUser)
+      renderApp('/admin/ingredients')
+      await screen.findByText('Toor dal')
+      await userEvent.click(screen.getByRole('button', { name: 'New ingredient' }))
+      const dialog = await dialogOf('New ingredient')
+      await userEvent.type(within(dialog).getByLabelText('English name'), 'Chicken breast')
+      await fill(dialog, { 'Calories (kcal)': '120', 'Protein (g)': '22.5', 'Carbs (g)': '0', 'Fat (g)': '2.6', 'One piece (g)': '150' })
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save ingredient' }))
+      expect(await screen.findByText('Ingredient created')).toBeInTheDocument()
+      expect(posts(api, /ingredients$/).at(-1)?.body).toMatchObject({ slug: 'chicken-breast', nutrition: chicken })
+      expect(await within(screen.getByRole('table')).findByText('Has data')).toBeInTheDocument()
+    })
+
+    it('sends no nutrition at all when the fields are left empty', async () => {
+      const api = setup(editorUser)
+      renderApp('/admin/ingredients')
+      await screen.findByText('Toor dal')
+      await userEvent.click(screen.getByRole('button', { name: 'New ingredient' }))
+      const dialog = await dialogOf('New ingredient')
+      await userEvent.type(within(dialog).getByLabelText('English name'), 'Plain thing')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save ingredient' }))
+      await screen.findByText('Ingredient created')
+      expect(posts(api, /ingredients$/).at(-1)?.body).not.toHaveProperty('nutrition')
+    })
+
+    it('stops an incomplete or impossible entry before it is sent, and says why', async () => {
+      const api = setup(editorUser)
+      renderApp('/admin/ingredients')
+      await screen.findByText('Toor dal')
+      await userEvent.click(screen.getByRole('button', { name: 'New ingredient' }))
+      const dialog = await dialogOf('New ingredient')
+      await userEvent.type(within(dialog).getByLabelText('English name'), 'Half entered')
+      const save = within(dialog).getByRole('button', { name: 'Save ingredient' })
+      expect(save).toBeEnabled()
+
+      await fill(dialog, { 'Calories (kcal)': '120' })
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('Enter all four values')
+      expect(save).toBeDisabled()
+
+      await fill(dialog, { 'Protein (g)': '70', 'Carbs (g)': '40', 'Fat (g)': '2' })
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('cannot exceed 100 g')
+      expect(save).toBeDisabled()
+
+      await fill(dialog, { 'Calories (kcal)': '', 'Protein (g)': '', 'Carbs (g)': '', 'Fat (g)': '', 'One clove (g)': '3' })
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('before adding weights')
+      expect(save).toBeDisabled()
+
+      await fill(dialog, { 'One clove (g)': '' })
+      expect(within(dialog).queryByRole('alert')).toBeNull()
+      expect(save).toBeEnabled()
+      expect(posts(api, /ingredients$/)).toHaveLength(0)
+    })
+
+    it('shows the stored values when editing; changing one replaces them all (weights kept), emptying them all clears them', async () => {
+      const api = setup(editorUser, { ingredients: [adminIngredient({ nutrition: { ...chicken } })] })
+      renderApp('/admin/ingredients')
+      expect(await within(await screen.findByRole('table')).findByText('Has data')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Edit Toor dal' }))
+      const dialog = await dialogOf('Edit ingredient')
+      expect(within(dialog).getByLabelText('Calories (kcal)')).toHaveValue(120)
+      expect(within(dialog).getByLabelText('Protein (g)')).toHaveValue(22.5)
+      expect(within(dialog).getByLabelText('One piece (g)')).toHaveValue(150)
+
+      await fill(dialog, { 'Protein (g)': '25' })
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save ingredient' }))
+      await screen.findByText('Ingredient saved')
+      expect(posts(api, /ingredients\/ing-dal$/, 'PATCH').at(-1)?.body).toMatchObject({ nutrition: { ...chicken, proteinPer100g: 25 } })
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit Toor dal' }))
+      const again = await dialogOf('Edit ingredient')
+      await fill(again, { 'Calories (kcal)': '', 'Protein (g)': '', 'Carbs (g)': '', 'Fat (g)': '', 'One piece (g)': '' })
+      await userEvent.click(within(again).getByRole('button', { name: 'Save ingredient' }))
+      await waitFor(() => expect(posts(api, /ingredients\/ing-dal$/, 'PATCH')).toHaveLength(2))
+      expect(posts(api, /ingredients\/ing-dal$/, 'PATCH').at(-1)?.body).toMatchObject({ nutrition: null })
+      expect(await within(screen.getByRole('table')).findByText('No data')).toBeInTheDocument()
+    })
+
+    it('leaves nutrition out of a save when the ingredient never had any', async () => {
+      const api = setup(editorUser)
+      renderApp('/admin/ingredients')
+      await screen.findByText('Toor dal')
+      await userEvent.click(screen.getByRole('button', { name: 'Edit Toor dal' }))
+      const dialog = await dialogOf('Edit ingredient')
+      await userEvent.click(within(dialog).getByRole('checkbox', { name: /Active/ }))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Save ingredient' }))
+      await screen.findByText('Ingredient saved')
+      expect(posts(api, /ingredients\/ing-dal$/, 'PATCH').at(-1)?.body).not.toHaveProperty('nutrition')
+    })
+
+    it('filters ingredients that still have no nutrition data, and keeps the Hindi filter separate', async () => {
+      const api = setup(editorUser, { ingredients: [adminIngredient({ nutrition: { ...chicken } }), salt] })
+      renderApp('/admin/ingredients')
+      await screen.findByText('Toor dal')
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Missing nutrition data' }))
+      await waitFor(() => expect(screen.queryByText('Toor dal')).toBeNull())
+      expect(screen.getByText('Salt')).toBeInTheDocument()
+      expect(api.callsTo('GET', '/api/v1/admin/ingredients').some((c) => c.query.get('missing') === 'nutrition')).toBe(true)
+
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Missing a Hindi name' }))
+      expect(screen.getByRole('checkbox', { name: 'Missing nutrition data' })).not.toBeChecked() // one filter at a time
+      expect(api.callsTo('GET', '/api/v1/admin/ingredients').some((c) => c.query.get('missing') === 'hi')).toBe(true)
+    })
+  })
+
   it('deactivates instead of deleting an ingredient that recipes use', async () => {
     const api = setup(adminUser, { ingredients: [adminIngredient({ usedByRecipes: 4 })] })
     renderApp('/admin/ingredients')

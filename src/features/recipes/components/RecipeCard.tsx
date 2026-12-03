@@ -1,9 +1,12 @@
+import { Dumbbell } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/components/ui'
+import { useLocale } from '@/hooks/useLocale'
 import { cn } from '@/lib/cn'
 import type { RecipeSummary } from '@/types/domain'
 import { cuisineLabel } from '../amounts'
+import { formatMacro } from '../nutrition'
 import { DietMark } from './DietMark'
 import { FavoriteButton } from './FavoriteButton'
 import { RecipeImage } from './RecipeImage'
@@ -15,9 +18,29 @@ interface RecipeCardProps {
   className?: string
   /** Eager-load above-the-fold imagery. */
   priority?: boolean
+  /** Gym & Fitness pages: show "32 g protein · 421 kcal" under the title when the recipe has a nutrition estimate. */
+  showNutrition?: boolean
 }
 
-export function RecipeCard({ recipe, variant = 'grid', className, priority }: RecipeCardProps) {
+/** Protein and calories for one serving. Renders nothing without an estimate, so a card never shows a guess. */
+function NutritionLine({ recipe, className }: { recipe: RecipeSummary; className?: string }) {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
+  if (!recipe.nutrition) return null
+  const { proteinG, calories } = recipe.nutrition.perServing
+  return (
+    <p className={cn('flex flex-wrap items-center gap-x-1.5 text-[0.8125rem] font-semibold text-ink-soft', className)}>
+      <Dumbbell className="size-3.5 text-primary" aria-hidden="true" />
+      <span>{t('gym.cardProtein', { grams: formatMacro(proteinG, locale) })}</span>
+      <span className="text-subtle" aria-hidden="true">
+        ·
+      </span>
+      <span className="font-medium text-muted">{t('recipe.calories', { count: calories })}</span>
+    </p>
+  )
+}
+
+export function RecipeCard({ recipe, variant = 'grid', className, priority, showNutrition }: RecipeCardProps) {
   const { t } = useTranslation()
   const title = recipe.name
   const href = `/recipes/${recipe.slug}`
@@ -86,6 +109,7 @@ export function RecipeCard({ recipe, variant = 'grid', className, priority }: Re
           <h3 className="line-clamp-2 text-[1rem] leading-snug font-bold">{title}</h3>
         </div>
         <RecipeMeta recipe={recipe} compact className="mt-1.5" />
+        {showNutrition && <NutritionLine recipe={recipe} className="mt-1" />}
       </div>
     </Link>
   )

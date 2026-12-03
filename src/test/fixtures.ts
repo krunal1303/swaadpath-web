@@ -43,6 +43,7 @@ export function recipe(slug: string, name: string, overrides: Partial<RecipeDeta
     totalTime: 30,
     servings: 4,
     caloriesPerServing: 210,
+    nutrition: null,
     allergens: [],
     isFeatured: false,
     cookedCount: 0,
@@ -153,6 +154,7 @@ export const adminIngredient = (overrides: Partial<AdminIngredient> = {}): Admin
   isActive: true,
   translations: { en: { name: 'Toor dal', description: null }, hi: { name: 'तुअर दाल', description: null } },
   usedByRecipes: 0,
+  nutrition: null,
   ...overrides,
 })
 

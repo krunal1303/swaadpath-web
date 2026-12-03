@@ -298,16 +298,17 @@ export function adminRoute(admin: FakeAdmin, me: User | null, method: string, pa
     if (q.get('active')) rows = rows.filter((i) => i.isActive === (q.get('active') === 'true'))
     if (q.get('category')) rows = rows.filter((i) => i.category === q.get('category'))
     if (q.get('missing') === 'hi') rows = rows.filter((i) => i.translations.hi === null)
+    if (q.get('missing') === 'nutrition') rows = rows.filter((i) => i.nutrition === null)
     if (q.get('ids')) rows = rows.filter((i) => (q.get('ids') as string).split(',').includes(i.id))
     const { slice, meta } = paginate(rows, q)
     return reply(slice, meta)
   }
   if (path === '/admin/ingredients' && method === 'POST') {
-    const input = body as { slug: string; defaultUnit: AdminIngredient['defaultUnit']; defaultScalingMode?: AdminIngredient['defaultScalingMode']; category: AdminIngredient['category']; allergens?: AdminIngredient['allergens']; isActive?: boolean; translations: { en: { name: string }; hi?: { name: string } } }
+    const input = body as { slug: string; defaultUnit: AdminIngredient['defaultUnit']; defaultScalingMode?: AdminIngredient['defaultScalingMode']; category: AdminIngredient['category']; allergens?: AdminIngredient['allergens']; isActive?: boolean; nutrition?: AdminIngredient['nutrition']; translations: { en: { name: string }; hi?: { name: string } } }
     const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
     if (admin.ingredients.some((i) => i.slug === input.slug)) return fail(409, 'CONFLICT', 'An ingredient with this slug already exists')
     if (admin.ingredients.some((i) => i.translations.en && norm(i.translations.en.name) === norm(input.translations.en.name))) return fail(409, 'CONFLICT', `An ingredient named "${input.translations.en.name}" already exists`)
-    const created: AdminIngredient = { id: `ing-${admin.ingredients.length + 1}`, slug: input.slug, defaultUnit: input.defaultUnit, defaultScalingMode: input.defaultScalingMode ?? 'LINEAR', category: input.category, allergens: input.allergens ?? [], isActive: input.isActive ?? true, translations: { en: { name: input.translations.en.name.trim().replace(/\s+/g, ' '), description: null }, hi: input.translations.hi ? { name: input.translations.hi.name, description: null } : null }, usedByRecipes: 0 }
+    const created: AdminIngredient = { id: `ing-${admin.ingredients.length + 1}`, slug: input.slug, defaultUnit: input.defaultUnit, defaultScalingMode: input.defaultScalingMode ?? 'LINEAR', category: input.category, allergens: input.allergens ?? [], isActive: input.isActive ?? true, translations: { en: { name: input.translations.en.name.trim().replace(/\s+/g, ' '), description: null }, hi: input.translations.hi ? { name: input.translations.hi.name, description: null } : null }, usedByRecipes: 0, nutrition: input.nutrition ?? null }
     admin.ingredients.push(created)
     log('ingredient.create', 'ingredient', created.id, created.slug)
     return reply(created, undefined, 201)
@@ -316,8 +317,10 @@ export function adminRoute(admin: FakeAdmin, me: User | null, method: string, pa
     const i = admin.ingredients.find((x) => x.id === m?.[1])
     if (!i) return fail(404, 'NOT_FOUND', 'Ingredient not found')
     if (method === 'PATCH') {
-      const patch = body as { isActive?: boolean; translations?: { en?: { name: string }; hi?: { name: string } | null } }
+      const patch = body as { isActive?: boolean; nutrition?: AdminIngredient['nutrition']; translations?: { en?: { name: string }; hi?: { name: string } | null } }
       if (patch.isActive !== undefined) i.isActive = patch.isActive
+      // Like the API: an object replaces all nutrition values, null clears them, absent leaves them alone.
+      if ('nutrition' in patch) i.nutrition = patch.nutrition === undefined ? i.nutrition : patch.nutrition
       if (patch.translations?.en) i.translations.en = { name: patch.translations.en.name, description: null }
       if (patch.translations && 'hi' in patch.translations) i.translations.hi = patch.translations.hi ? { name: patch.translations.hi.name, description: null } : null
       log('ingredient.update', 'ingredient', i.id, i.slug)

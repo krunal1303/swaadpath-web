@@ -63,6 +63,7 @@ const clientRoutes: RouteObject = {
   children: [
     { index: true, lazy: page(() => import('@/features/home/HomePage')) },
     { path: 'explore', lazy: page(() => import('@/features/explore/ExplorePage')) },
+    { path: 'gym', lazy: page(() => import('@/features/gym/GymPage')) },
     {
       path: 'recipes/:slug',
       handle: { hideTabBar: true } satisfies ClientRouteHandle,
